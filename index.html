@@ -14,9 +14,9 @@
 <title>День</title>
 <style>
 :root{--bg:#f6f6f4;--card:#ffffff;--ink:#191919;--muted:#666666;--line:#efefec;--chip:#c9c9c4;--accent:#1a5fb4;--on-accent:#ffffff;
---badge:#eeeeea;--badge-ink:#4a4a4a;--series:#257de0;--neg:#ec4647;--grid:#e7e7e7;--axis:#c2c2c2;--lane:#fafaf8;--sel:#efefec;--warn:#8a5a00;--warn-bg:#fdf3d8;--err:#b3261e}
+--badge:#eeeeea;--badge-ink:#4a4a4a;--series:#257de0;--neg:#ec4647;--grid:#e7e7e7;--axis:#c2c2c2;--lane:#fafaf8;--sel:#efefec;--band:.075;--warn:#8a5a00;--warn-bg:#fdf3d8;--err:#b3261e}
 @media (prefers-color-scheme: dark){:root{--bg:#111315;--card:#1c1f22;--ink:#f0f0ee;--muted:#a0a4a8;--line:#2a2e32;--chip:#3f444a;--accent:#6aaaf2;--on-accent:#0b1520;
---badge:#2a2e32;--badge-ink:#c9cdd1;--series:#4f9bf0;--neg:#f06a6b;--grid:#2a2e32;--axis:#4a4f55;--lane:#171a1c;--sel:#262a2f;--warn:#f1c76a;--warn-bg:#33290f;--err:#ff8a80}}
+--badge:#2a2e32;--badge-ink:#c9cdd1;--series:#4f9bf0;--neg:#f06a6b;--grid:#2a2e32;--axis:#4a4f55;--lane:#171a1c;--sel:#262a2f;--band:.14;--warn:#f1c76a;--warn-bg:#33290f;--err:#ff8a80}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,system-ui,sans-serif;font-size:15px;line-height:1.35}
 body{min-height:100vh;min-height:100dvh;overscroll-behavior-y:contain}
@@ -55,7 +55,7 @@ h1,h2{margin:0}
 .empty{padding:18px 14px;font-size:14px;color:var(--muted)}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--grid);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav .in{max-width:480px;margin:0 auto;display:flex;align-items:center;justify-content:space-around;height:76px}
-nav button.tab{border:none;background:none;padding:14px 24px;font-size:14px;font-weight:500;color:var(--muted)}
+nav button.tab{border:none;background:none;padding:14px 12px;font-size:14px;font-weight:500;color:var(--muted)}
 nav button.tab[aria-current=page]{font-weight:700;color:var(--accent)}
 .fab{width:56px;height:56px;border:none;border-radius:28px;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center}
 .sheet{position:fixed;inset:0;background:var(--bg);z-index:10;overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -115,6 +115,28 @@ textarea.inp{min-height:72px;resize:vertical}
 .fx .bar b{position:absolute;top:0;height:14px}
 .fx .bar u{position:absolute;left:50%;top:-3px;width:1px;height:20px;background:var(--axis)}
 .fx .v{width:52px;text-align:right;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;flex:none}
+.lg{display:flex;flex-wrap:wrap;gap:4px 12px;padding:10px 16px 8px;font-size:12px;color:var(--muted);align-items:center}
+.lg i{display:inline-block;vertical-align:middle;margin-right:5px}
+.mx{margin:0 16px;background:var(--card);border-radius:14px;padding:2px 14px 6px}
+.mx section{padding:10px 0 4px;border-top:1px solid var(--line)}
+.mx section:first-child{border-top:none}
+.mx .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}
+.mx .nm{font-size:14px;font-weight:600;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.mx .nm small{font-size:12px;font-weight:400;color:var(--muted);margin-left:5px}
+.mx .vl{white-space:nowrap;text-align:right;flex:none}
+.mx .vl b{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}
+.mx .vl span{font-size:12px;color:var(--muted);margin-left:7px}
+.mx svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.mx svg text{font-size:10px;fill:var(--muted)}
+.mx .g{stroke:var(--grid);stroke-width:1}
+.mx .bd{fill:var(--ink);opacity:var(--band)}
+.mx .dt{fill:var(--series);opacity:.32}
+.mx .ln{fill:none;stroke:var(--series);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.mx .ln.thin{stroke-width:1.2;opacity:.55}
+.mx .en{fill:var(--series);stroke:var(--card);stroke-width:2}
+.mx .wd{fill:var(--series);stroke:var(--card);stroke-width:1}
+.mx .br{fill:var(--series);opacity:.6}
+.mx .cur{stroke:var(--muted);stroke-width:1}
 .login{padding:80px 24px 0;max-width:420px;margin:0 auto}
 .login h1{font-size:24px;margin-bottom:8px}
 [hidden]{display:none!important}
@@ -191,6 +213,7 @@ const S = {
   token: ls.get("token", ""), view: "day", date: today(), sheet: null,
   init: ls.get("init", null), days: ls.get("days", {}), queue: ls.get("queue", []), pat: ls.get("pat", null),
   metric: "hrv", sel: null, offline: false, busy: false, syncing: false, toastT: 0,
+  mx: ls.get("mx", null), mxAt: 0, mxAll: null, mxAllAt: 0, mxFail: false, mxErr: false, mxDirty: false, period: ls.get("period", "3m"),
 };
 
 // ---------- сеть ----------
@@ -210,7 +233,7 @@ async function api(action, body, quiet, code) {
   return data;
 }
 // код отозван: с телефона уходят код и кэш, а записи, которые еще не отправлены, остаются и уйдут после нового входа
-function signOut() { const q = S.queue; S.token = ""; ls.wipe(); ls.set("queue", q); S.init = null; S.days = {}; S.pat = null; S.sheet = null; render(); }
+function signOut() { const q = S.queue; S.token = ""; ls.wipe(); ls.set("queue", q); S.init = null; S.days = {}; S.pat = null; S.mx = null; S.mxAll = null; S.view = "day"; S.sheet = null; render(); }
 function applyInit(r) { S.init = { today: r.today, products: r.products, recent: r.recent, sync: r.sync }; ls.set("init", S.init); keepDay(r.day); }
 // вход по коду или по ссылке: код сохраняется только после того, как сервер его принял
 async function enter(code, viaLink) {
@@ -417,8 +440,9 @@ ${syncHtml()}
 }
 function navHtml() {
   return `<nav><div class="in"><button class="tab" data-act="tab" data-v="day" ${S.view === "day" ? 'aria-current="page"' : ""}>День</button>
-<button class="fab" data-act="add" aria-label="Добавить запись">${ICON.plus}</button>
-<button class="tab" data-act="tab" data-v="links" ${S.view === "links" ? 'aria-current="page"' : ""}>Связи</button></div></nav>`;
+<button class="tab" data-act="tab" data-v="metrics" ${S.view === "metrics" ? 'aria-current="page"' : ""}>Показатели</button>
+<button class="tab" data-act="tab" data-v="links" ${S.view === "links" ? 'aria-current="page"' : ""}>Связи</button>
+<button class="fab" data-act="add" aria-label="Добавить запись">${ICON.plus}</button></div></nav>`;
 }
 
 // ---------- экран «Связи» ----------
@@ -492,6 +516,186 @@ ${fxHtml}
   }
   return `<div class="wrap"><div class="top" style="padding-bottom:10px"><div><h1 style="text-align:left;font-size:20px">Связи</h1><div class="sub">Последние ${n} дней</div></div></div>
 <div class="chips eq">${chips}</div>${body}</div>${navHtml()}`;
+}
+// ---------- экран «Показатели» ----------
+// Только картинка динамики, без оценок (его слово 27.12.2026): точки — дни, линия — среднее за 7 дней, серая полоса —
+// где эта линия была обычно (от 10-й до 90-й сотой ее значений за 90 дней, которые кончились 8 дней назад).
+// «Все»: точки — недели, линия — среднее за 4 недели, полоса — по 52 неделям, которые кончились 5 недель назад.
+const PERIOD = { "4w": ["4 недели", 28], "3m": ["3 месяца", 92], "1y": ["Год", 365], all: ["Все", 0] };
+const MON = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+const VW = 358, PW = 322, PH = 62;   // холст графика: ширина, ширина поля, высота поля
+const hmin = (m) => { const r = Math.round(m); return `${Math.floor(r / 60)} ч ${pad(r % 60)}`; };
+const clock = (m) => { const r = ((Math.round(m) % 1440) + 1440) % 1440; return `${pad(Math.floor(r / 60))}:${pad(r % 60)}`; };
+const MXC = [
+  { k: 0, t: "HRV ночью", u: "мс", f: (v) => num(Math.round(v)) },
+  { k: 1, t: "Пульс покоя", u: "уд/мин", f: (v) => num(Math.round(v)) },
+  { k: 2, t: "Сон", u: "", f: hmin, tick: (v) => num(v / 60, 1) + " ч" },
+  { win: true, t: "Отбой и подъем" },
+  { k: 5, t: "Шаги", u: "", f: (v) => num(Math.round(v / 100) * 100), one: (v) => num(Math.round(v)), tick: (v) => v < 950 ? num(Math.round(v / 100) * 100) : Math.round(v / 1000) + " тыс", clip: true },
+  { k: 6, t: "Стресс (Garmin)", u: "", f: (v) => num(Math.round(v)) },
+  { weight: true, k: 7, t: "Вес", u: "кг", f: (v) => num(v, 1) },
+];
+const quant = (a, p) => { const s = a.slice().sort((x, y) => x - y), k = (s.length - 1) * p, f = Math.floor(k); return s[f] + (s[Math.min(f + 1, s.length - 1)] - s[f]) * (k - f); };
+// среднее по k последним точкам, если значений среди них не меньше need
+const rollMean = (v, k, need) => v.map((_, i) => { let s = 0, n = 0; for (let j = Math.max(0, i - k + 1); j <= i; j++) if (v[j] !== null) { s += v[j]; n++; } return n >= need ? s / n : null; });
+// «обычно»: окно в win точек, которое кончилось gap точек назад; значений не меньше need
+const usual = (r, win, gap, need) => r.map((_, i) => { const w = []; for (let j = Math.max(0, i - gap - win + 1); j <= i - gap; j++) if (r[j] !== null) w.push(r[j]); return w.length >= need ? [quant(w, 0.1), quant(w, 0.9)] : null; });
+// значение дня; шаги и стресс за сегодня не берутся: день еще идет, неполное число занизило бы среднее
+const cell = (src, i, k) => { const r = src.rows[i]; return !r || r[k] === null || r[k] === undefined || ((k === 5 || k === 6) && i === src.rows.length - 1) ? null : r[k]; };
+const dm = (d) => `${Number(d.slice(8))}.${d.slice(5, 7)}`;
+const validMx = (d) => !!d && Array.isArray(d.rows) && d.rows.length > 0 && typeof d.from === "string";
+// ряды для выбранного периода: по дням или по неделям (недели отсчитываются от последнего дня назад)
+function mxSeries(src, period) {
+  const rows = src.rows, n = rows.length, col = (k) => rows.map((r, i) => cell(src, i, k));
+  if (period !== "all") {
+    const cnt = Math.min(PERIOD[period][1], n), start = n - cnt;
+    return { week: false, cnt, start, col, date: (i) => addDays(src.from, i), k: 7, need: 4, win: 90, gap: 8, wneed: 30 };
+  }
+  const off = (7 - n % 7) % 7, wn = Math.ceil(n / 7);
+  const wcol = (k) => { const s = new Array(wn).fill(0), c = new Array(wn).fill(0); rows.forEach((_, i) => { const x = cell(src, i, k); if (x !== null) { const b = Math.floor((i + off) / 7); s[b] += x; c[b]++; } }); return s.map((x, b) => c[b] ? x / c[b] : null); };
+  return { week: true, cnt: wn, start: 0, col: wcol, date: (b) => addDays(src.from, Math.min(n - 1, b * 7 + 6 - off)), k: 4, need: 2, win: 52, gap: 5, wneed: 20 };
+}
+// число «сейчас» и «обычно» — всегда по дням и по свежему короткому набору, от периода на экране не зависят
+function mxNow(src, k) {
+  const n = src.rows.length, st = Math.max(0, n - 112), v = [];
+  for (let i = st; i < n; i++) v.push(cell(src, i, k));
+  const r = rollMean(v, 7, 4), b = usual(r, 90, 8, 30);
+  for (let i = r.length - 1; i >= Math.max(0, r.length - 7); i--) if (r[i] !== null) return { cur: r[i], band: b[i], old: i < r.length - 2 ? addDays(src.from, st + i) : "" };
+  return null;
+}
+// последняя строка, где есть все названные столбцы: сначала в свежем наборе, потом в полном
+function mxLast(sets, ks) {
+  for (const src of sets) for (let i = src.rows.length - 1; i >= 0; i--) { const r = src.rows[i]; if (r && ks.every((k) => r[k] !== null && r[k] !== undefined)) return { r, d: addDays(src.from, i), y: addDays(src.from, i).slice(0, 4) !== src.to.slice(0, 4) }; }
+  return null;
+}
+let MX = null;   // что сейчас нарисовано: подписи точек и значения для касания
+function metricsHtml() {
+  const chips = Object.keys(PERIOD).map((k) => `<button class="chip" data-act="period" data-v="${k}" aria-pressed="${k === S.period}">${PERIOD[k][0]}</button>`).join("");
+  const head = `<div class="wrap"><div class="top"><h1 style="text-align:left;font-size:20px">Показатели</h1></div><div class="chips eq">${chips}</div>`;
+  const src = S.period === "all" ? S.mxAll : S.mx, fresh = validMx(S.mx) && !(validMx(S.mxAll) && S.mxAllAt > S.mxAt) ? S.mx : validMx(S.mxAll) ? S.mxAll : src;   // числа «сейчас» — из набора, полученного позже
+  MX = null; S.mxDirty = false;
+  if (!validMx(src)) return `${head}<div class="empty">${S.offline ? "Нет сети. Показатели появятся, когда она вернется." : S.period === "all" && S.mxFail ? "Все дни не загрузились. Нажмите «Все» еще раз." : S.period !== "all" && S.mxErr ? "Показатели не загрузились. Нажмите на период, чтобы повторить." : "Загружаю…"}</div></div>${navHtml()}`;
+  const se = mxSeries(src, S.period), cnt = se.cnt, st = se.start, end = st + cnt;
+  const X = (i) => cnt > 1 ? (i - st) / (cnt - 1) * PW : PW / 2, fx = (v) => v.toFixed(1);
+  const dates = []; for (let i = st; i < end; i++) dates.push(se.date(i));
+  // подписи оси времени: понедельники, начала месяцев или начала лет
+  let ax = "";
+  dates.forEach((d, j) => {
+    const mo = Number(d.slice(5, 7)), dd = Number(d.slice(8)), prev = j ? dates[j - 1] : "";
+    let lab = "";
+    if (se.week) { if (prev && prev.slice(0, 4) !== d.slice(0, 4)) lab = d.slice(0, 4); }
+    else if (cnt <= 31) { if (new Date(d + "T12:00:00Z").getUTCDay() === 1) lab = `${dd}.${pad(mo)}`; }
+    else if (dd === 1) lab = MON[mo - 1];
+    if (lab) { const x = fx(X(st + j)); ax += `<line x1="${x}" x2="${x}" y1="0" y2="${PH}" class="g"/>${X(st + j) < PW - 14 ? `<text x="${fx(X(st + j) + 3)}" y="${PH + 11}">${lab}</text>` : ""}`; }
+  });
+  const dotR = cnt <= 31 ? 2.4 : cnt <= 100 ? 1.7 : 1.1;
+  const tickLine = (y, text) => `<line x1="0" x2="${PW}" y1="${fx(y)}" y2="${fx(y)}" class="g"/><text x="${PW + 4}" y="${fx(y + 3.5)}">${text}</text>`;
+  const svg = (inner) => `<svg viewBox="0 0 ${VW} ${PH + 14}" role="img">${inner}<line class="cur" y1="0" y2="${PH}" hidden/></svg>`;
+  const sect = (t, u, big, small, body) => `<section><div class="hd"><div class="nm">${t}${u ? `<small>${u}</small>` : ""}</div><div class="vl"><b>${big}</b><span>${small}</span></div></div>${body}</section>`;
+  const none = `<div class="sub" style="padding:6px 0 10px">Нет данных за этот период.</div>`;
+  const charts = [], out = [];
+  for (const c of MXC) {
+    if (c.win) {
+      const bed = se.col(3), wake = se.col(4), ok = []; for (let i = st; i < end; i++) if (bed[i] !== null && wake[i] !== null && wake[i] > bed[i]) ok.push(i);
+      const last = mxLast([fresh, src], [3, 4]);
+      const now = [last ? `${clock(last.r[3])} – ${clock(last.r[4])}` : "—", last ? `на ${dm(last.d)}${last.y ? "." + last.d.slice(0, 4) : ""}` : ""];
+      const vals = []; for (let i = st; i < end; i++) vals.push(bed[i] !== null && wake[i] !== null ? `${clock(bed[i])} – ${clock(wake[i])}` : "—");
+      charts.push({ now, vals });
+      if (!ok.length) { out.push(sect(c.t, "", now[0], now[1], none)); continue; }
+      const lo = Math.min(-240, ...ok.map((i) => bed[i])) - 20, hi = Math.max(240, ...ok.map((i) => wake[i])) + 20, Y = (z) => (z - lo) / (hi - lo) * PH;
+      const bw = Math.max(0.7, Math.min(5, PW / cnt * 0.62));
+      const bars = ok.map((i) => `<rect x="${fx(X(i) - bw / 2)}" y="${fx(Y(bed[i]))}" width="${fx(bw)}" height="${fx(Math.max(1, Y(wake[i]) - Y(bed[i])))}" rx="${fx(bw / 2)}" class="br"/>`).join("");
+      out.push(sect(c.t, "", now[0], now[1], svg([-240, 0, 240].map((z) => tickLine(Y(z), clock(z))).join("") + ax + bars)));
+      continue;
+    }
+    const v = se.col(c.k), vis = []; for (let i = st; i < end; i++) if (v[i] !== null) vis.push(v[i]);
+    const one = c.one || c.f, vals = []; for (let i = st; i < end; i++) vals.push(v[i] === null ? "—" : (se.week ? c.f : one)(v[i]));
+    if (c.weight) {
+      const last = mxLast([fresh, src], [7]), now = [last ? c.f(last.r[7]) : "—", last ? `${dm(last.d)}${last.y ? "." + last.d.slice(0, 4) : ""}, утро` : ""];
+      charts.push({ now, vals });
+      if (!vis.length) { out.push(sect(c.t, c.u, now[0], now[1], none)); continue; }
+      const lo = Math.min(...vis) - 0.3, hi = Math.max(...vis) + 0.3, Y = (z) => PH - (z - lo) / (hi - lo) * PH;
+      let path = "", dots = "";
+      for (let i = st; i < end; i++) if (v[i] !== null) { path += (path ? "L" : "M") + fx(X(i)) + " " + fx(Y(v[i])); dots += `<circle cx="${fx(X(i))}" cy="${fx(Y(v[i]))}" r="${se.week ? 1.3 : 2.2}" class="wd"/>`; }
+      out.push(sect(c.t, c.u, now[0], now[1], svg(tickLine(Y(Math.max(...vis)), c.f(Math.max(...vis))) + (Math.max(...vis) > Math.min(...vis) ? tickLine(Y(Math.min(...vis)), c.f(Math.min(...vis))) : "") + ax + `<path d="${path}" class="ln thin"/>` + dots)));
+      continue;
+    }
+    const nw = mxNow(fresh, c.k), now = [nw ? c.f(nw.cur) : "—", !nw ? "" : nw.old ? `на ${dm(nw.old)}` : nw.band ? `обычно ${c.f(nw.band[0])}–${c.f(nw.band[1])}` : ""];
+    charts.push({ now, vals });
+    if (!vis.length) { out.push(sect(c.t, c.u, now[0], now[1], none)); continue; }
+    let t0 = Math.min(...vis), t1 = Math.max(...vis);
+    if (c.clip && vis.length > 20) { t0 = quant(vis, 0.01); t1 = quant(vis, 0.99); }
+    if (t1 === t0) { t0 -= 1; t1 += 1; }
+    const lo = t0 - (t1 - t0) * 0.08, hi = t1 + (t1 - t0) * 0.08, Y = (z) => PH - (Math.min(Math.max(z, lo), hi) - lo) / (hi - lo) * PH;
+    const r = rollMean(v, se.k, se.need), b = usual(r, se.win, se.gap, se.wneed);
+    // полоса «обычно» рисуется кусками: там, где ее не из чего считать, ее нет
+    let band = "", up = [], dn = [];
+    const close = () => { if (up.length > 1) band += `<polygon points="${up.concat(dn.reverse()).join(" ")}" class="bd"/>`; up = []; dn = []; };
+    for (let i = st; i < end; i++) { if (b[i]) { up.push(fx(X(i)) + "," + fx(Y(b[i][1]))); dn.push(fx(X(i)) + "," + fx(Y(b[i][0]))); } else close(); }
+    close();
+    let dots = "", path = "", pen = false, li = -1;
+    for (let i = st; i < end; i++) {
+      if (v[i] !== null) dots += `<circle cx="${fx(X(i))}" cy="${fx(Y(v[i]))}" r="${dotR}" class="dt"/>`;
+      if (r[i] !== null) { path += (pen ? "L" : "M") + fx(X(i)) + " " + fx(Y(r[i])); pen = true; li = i; } else pen = false;
+    }
+    const tk = c.tick || c.f;
+    out.push(sect(c.t, c.u, now[0], now[1], svg(tickLine(Y(t1), tk(t1)) + tickLine(Y(t0), tk(t0)) + ax + band + dots + (path ? `<path d="${path}" class="ln"/>` : "") + (li >= 0 ? `<circle cx="${fx(X(li))}" cy="${fx(Y(r[li]))}" r="4" class="en"/>` : ""))));
+  }
+  MX = { cnt, x: (j) => cnt > 1 ? j / (cnt - 1) * PW : PW / 2, lab: dates.map((d) => se.week ? `нед. до ${dm(d)}.${d.slice(2, 4)}` : cnt > 200 ? `${dm(d)}.${d.slice(2, 4)}` : shortDate(d)), charts, on: false };
+  const lg = `<div class="lg"><span><i style="width:6px;height:6px;border-radius:3px;background:var(--series);opacity:.4"></i>${se.week ? "неделя" : "день"}</span><span><i style="width:16px;height:2px;background:var(--series)"></i>${se.week ? "среднее за 4 недели" : "среднее за 7 дней"}</span><span><i style="width:16px;height:9px;background:var(--ink);opacity:var(--band)"></i>обычно для вас</span></div>`;
+  return `${head}${lg}<div class="mx">${out.join("")}</div></div>${navHtml()}`;
+}
+// касание графика: линия на всех графиках сразу, вместо числа «сейчас» — значение выбранной точки и ее дата
+function mxShow(svg, clientX) {
+  if (!MX) return;
+  const r = svg.getBoundingClientRect(), j = Math.max(0, Math.min(MX.cnt - 1, Math.round((clientX - r.left) / (r.width * PW / VW) * (MX.cnt - 1))));
+  const secs = document.querySelectorAll(".mx section");
+  MX.on = true;
+  MX.charts.forEach((c, n) => {
+    const s = secs[n]; if (!s) return;
+    $(".vl b", s).textContent = c.vals[j]; $(".vl span", s).textContent = MX.lab[j];
+    const l = $(".cur", s); if (l) { l.setAttribute("x1", MX.x(j).toFixed(1)); l.setAttribute("x2", MX.x(j).toFixed(1)); l.removeAttribute("hidden"); }
+  });
+}
+function mxClear() {
+  if (!MX || !MX.on) return;
+  MX.on = false;
+  const secs = document.querySelectorAll(".mx section");
+  MX.charts.forEach((c, n) => { const s = secs[n]; if (!s) return; $(".vl b", s).textContent = c.now[0]; $(".vl span", s).textContent = c.now[1]; const l = $(".cur", s); if (l) l.setAttribute("hidden", ""); });
+  if (S.mxDirty) refresh();   // пока точка была выбрана, пришли свежие данные
+}
+// палец: короткое касание или движение вбок выбирает точку; движение вниз-вверх листает страницу и выбор снимает
+let mxTouch = null;
+const mxSvg = (ev) => ev.target && ev.target.closest ? ev.target.closest(".mx svg") : null;
+document.addEventListener("pointerdown", (ev) => {
+  const svg = mxSvg(ev);
+  if (!svg) { mxTouch = null; return mxClear(); }
+  if (ev.pointerType === "mouse") return;
+  mxTouch = { x: ev.clientX, svg, on: false };
+});
+document.addEventListener("pointermove", (ev) => {
+  if (ev.pointerType === "mouse") { const svg = mxSvg(ev); return svg ? mxShow(svg, ev.clientX) : mxClear(); }
+  if (!mxTouch) return;
+  if (mxTouch.on || Math.abs(ev.clientX - mxTouch.x) > 6) { mxTouch.on = true; mxShow(mxTouch.svg, ev.clientX); }
+});
+document.addEventListener("pointerup", (ev) => { if (ev.pointerType !== "mouse" && mxTouch) { if (!mxTouch.on && document.contains(mxTouch.svg)) mxShow(mxTouch.svg, ev.clientX); mxTouch = null; } });
+document.addEventListener("pointercancel", () => { mxTouch = null; mxClear(); });
+// открытие вкладки и выбор периода: короткий набор — заново; все дни — если выбран период «Все» и набор старше 10 минут
+// (пока грузится, на экране прежний)
+function openMetrics() {
+  loadMetrics();
+  if (S.period === "all" && !(validMx(S.mxAll) && Date.now() - S.mxAllAt < 600000)) { S.mxFail = false; loadMetrics(true); }
+}
+async function loadMetrics(all) {
+  const tok = S.token;
+  try {
+    const r = await api("metrics", all ? { all: true } : {});
+    if (S.token !== tok) return;   // за время запроса вышли из приложения — чужой ответ не храним
+    if (!validMx(r)) throw new ApiError("Сервер не ответил. Попробуйте еще раз.", 500);
+    if (all) { S.mxAll = r; S.mxAllAt = Date.now(); S.mxFail = false; } else { S.mx = r; S.mxAt = Date.now(); S.mxErr = false; ls.set("mx", r); }
+  } catch (e) { if (S.token !== tok) return; if (all) S.mxFail = true; else S.mxErr = true; if (e.status && e.status !== 401) toast(e.message); }
+  if (S.view !== "metrics") return;
+  if (MX && MX.on) S.mxDirty = true; else refresh();
 }
 function plural(n, one, few, many) { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; }
 
@@ -806,7 +1010,7 @@ function render(loginErr) {
   const y = S.sheet ? null : window.scrollY;
   const keep = S.sheet && $(".sheet") ? $(".sheet").scrollTop : 0;
   if (!S.token) { app.innerHTML = loginHtml(loginErr); return; }
-  const base = S.view === "links" ? linksHtml() : dayHtml();
+  const base = S.view === "links" ? linksHtml() : S.view === "metrics" ? metricsHtml() : dayHtml();
   const sh = S.sheet;
   const over = !sh ? "" : sh.type === "form" ? formHtml() : sh.type === "food" ? foodHtml() : sh.type === "product" ? productHtml() : entryHtml();
   app.innerHTML = base + over;
@@ -828,7 +1032,8 @@ document.addEventListener("click", async (ev) => {
     if (S.date > today()) S.date = today();
     render(); window.scrollTo(0, 0); loadDay(S.date); return;
   }
-  if (act === "tab") { S.view = v; S.sel = null; render(); window.scrollTo(0, 0); if (v === "links") loadPatterns(); else loadDay(S.date); return; }
+  if (act === "tab") { S.view = v; S.sel = null; render(); window.scrollTo(0, 0); if (v === "links") loadPatterns(); else if (v === "metrics") openMetrics(); else loadDay(S.date); return; }
+  if (act === "period") { if (!PERIOD[v]) return; S.period = v; ls.set("period", v); S.mxErr = false; S.mxFail = false; render(); if (v === "all" || !validMx(S.mx)) openMetrics(); return; }
   if (act === "add") return openAdd("stool");
   if (act === "close") { if (f && f.photos) f.photos.forEach((p) => URL.revokeObjectURL(p.url)); S.sheet = null; return render(); }
   if (act === "back") { readFood(); f.photos.forEach((p) => URL.revokeObjectURL(p.url)); return openAdd("stool"); }
@@ -887,12 +1092,12 @@ document.addEventListener("change", async (ev) => {
   render();
 });
 document.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && ev.target.id === "code") $("[data-act=login]").click(); });
-window.addEventListener("online", () => { S.offline = false; flush(); });
+window.addEventListener("online", () => { S.offline = false; flush(); if (S.token && S.view === "metrics") openMetrics(); });
 let lastLoad = 0;
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible" || !S.token || Date.now() - lastLoad < 60000) return;
   lastLoad = Date.now();
-  if (!S.sheet) { if (S.date === addDays(today(), -1) && !S.days[today()]) S.date = today(); loadInit(); if (S.view === "links") loadPatterns(); if (S.date !== today()) loadDay(S.date); } else flush();
+  if (!S.sheet) { if (S.date === addDays(today(), -1) && !S.days[today()]) S.date = today(); loadInit(); if (S.view === "links") loadPatterns(); if (S.view === "metrics") openMetrics(); if (S.date !== today()) loadDay(S.date); } else flush();
 });
 
 // код из ссылки входа: #t=<48 hex> — сразу убираем из адреса
