@@ -1,6 +1,8 @@
 // День — service worker: оболочка приложения из кэша (мгновенный запуск и работа без сети), запросы к базе — только по сети
 const PREFIX = "day-";
-const CACHE = PREFIX + "v1";
+// в имени кэша — отпечаток страницы (первые 8 знаков sha256 от index.html; стенд сверяет): изменилась страница — изменился
+// и этот файл, браузер ставит новый service worker, и открытая страница перезагружается свежей
+const CACHE = PREFIX + "2377737d";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 // оболочка берется с сервера в обход HTTP-кэша (GitHub Pages отдает max-age 600, иначе в новый кэш могла лечь старая страница)
 self.addEventListener("install", (e) => {

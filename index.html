@@ -249,11 +249,12 @@ function applyInit(r) { S.init = { today: r.today, products: r.products, recent:
 // вход по коду или по ссылке: код сохраняется только после того, как сервер его принял
 async function enter(code, viaLink) {
   const prev = S.token;
+  entering++;
   try { const r = await api("init", null, true, code); S.token = code; ls.set("token", code); applyInit(r); S.sheet = null; render(); flush(); }
   catch (e) {
     const msg = viaLink && e.status === 401 ? "Ссылка входа не подошла." : e.message;
     if (prev) { toast(viaLink ? msg + " Остался прежний код." : msg); loadInit(); } else render(msg);
-  }
+  } finally { entering--; swApply(); }
 }
 // перерисовка из фона (ответ сервера, очередь): открытую форму не трогаем, иначе пропадут набранный текст и клавиатура
 function refresh() { if (S.sheet && S.sheet.type !== "entry") return; render(); }
@@ -323,6 +324,7 @@ async function flush() {
       ls.set("queue", S.queue);
     }
   } finally { flushing = false; inFlight = null; }
+  swApply();   // новая версия ждала, пока уйдет запись
   if (!S.token) return;
   const again = flushAgain && S.queue.length > 0; flushAgain = false;
   if (changed) { await loadDay(S.date); if (S.token) api("init").then((r) => { S.init = { today: r.today, products: r.products, recent: r.recent, sync: r.sync }; ls.set("init", S.init); }).catch(() => {}); }
@@ -428,7 +430,7 @@ async function syncNow() {
     const good = r.sync && r.sync.ok;
     toast(r.busy ? "Сбор уже идет. Нажмите еще раз через минуту." : r.recent ? (!r.fresh ? "Сбор еще идет или не удался. Повторите через пару минут." : good ? "Данные свежие: обновлялись меньше двух минут назад." : "Недавняя попытка не удалась. Повторите через пару минут.") : good ? "Данные Garmin обновлены." : "Garmin ответил не полностью. Попробуйте позже.");
   } catch (e) { if (e.status !== 401) toast(e.status === 503 ? "Garmin не ответил вовремя. Попробуйте позже." : e.status ? e.message : "Нет сети. Обновить не получилось."); }
-  S.syncing = false; refresh();
+  S.syncing = false; refresh(); swApply();
 }
 function dayHtml() {
   const day = S.days[S.date], list = entriesOf(S.date), isToday = S.date >= today();
@@ -1027,6 +1029,7 @@ function render(loginErr) {
   app.innerHTML = base + over;
   document.body.style.overflow = sh ? "hidden" : "";
   if (sh && $(".sheet")) $(".sheet").scrollTop = keep; else if (y !== null) window.scrollTo(0, y);
+  if (swNew && !sh) setTimeout(swApply, 0);   // лист закрыли — ждавшая новая версия встает (после кода, который идет за render)
 }
 document.addEventListener("click", async (ev) => {
   const el = ev.target.closest("[data-act]");
@@ -1108,6 +1111,7 @@ let lastLoad = 0;
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible" || !S.token || Date.now() - lastLoad < 60000) return;
   lastLoad = Date.now();
+  swUpdate();   // приложение вернули из фона: на телефоне это и есть обычный запуск
   if (!S.sheet) { if (S.date === addDays(today(), -1) && !S.days[today()]) S.date = today(); loadInit(); if (S.view === "links") loadPatterns(); if (S.view === "metrics") openMetrics(); if (S.date !== today()) loadDay(S.date); } else flush();
 });
 
@@ -1132,13 +1136,14 @@ function ptrDraw(p, ease) {
 }
 async function ptrRefresh() {
   ptr.busy = true; ptrRing.style.strokeDashoffset = ""; ptrSvg.style.transform = ""; ptrEl.classList.add("spin"); ptrDraw(PULL_HOLD, true);
+  swUpdate();
   try {
     await syncNow();
     lastLoad = Date.now();
     if (S.token && S.view === "metrics") await Promise.all(S.period === "all" ? [loadMetrics(), loadMetrics(true)] : [loadMetrics()]);
     else if (S.token && S.view === "links") await loadPatterns();
   } finally {
-    setTimeout(() => { ptrDraw(0, true); setTimeout(() => { ptrEl.classList.remove("spin"); ptr.busy = false; }, 350); }, 500);
+    setTimeout(() => { ptrDraw(0, true); setTimeout(() => { ptrEl.classList.remove("spin"); ptr.busy = false; swApply(); }, 350); }, 500);
   }
 }
 function ptrStop(go) {
@@ -1181,6 +1186,22 @@ document.addEventListener("touchmove", ptrMove, { passive: false });
 document.addEventListener("touchend", ptrUp);
 document.addEventListener("touchcancel", ptrCancel);
 
+// ---------- новая версия приложения (как в семейном бюджете) ----------
+// «Потянуть вниз» просит браузер проверить sw.js. У новой версии он другой (в имени кэша — отпечаток страницы): новый
+// встает, берет страницу под себя — и страница перезагружается уже свежей. То же при обычном запуске и при возврате
+// приложения из фона, без жеста
+function swUpdate() {
+  if (!("serviceWorker" in navigator)) return Promise.resolve();
+  return navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => { /* без сети */ });
+}
+let swNew = false, entering = 0;
+// Под рукой не перезагружаем: идет сбор или жест, уходит запись, идет вход, открыт лист или экран входа — версия ждет
+// (флаг остается) и встает, когда это кончилось: конец сбора, жеста, отправки и входа и закрытие листа зовут сюда же
+function swApply() {
+  if (!swNew || S.syncing || ptr.busy || flushing || entering || S.sheet || !S.token) return;
+  swNew = false; location.reload();
+}
+
 // код из ссылки входа: #t=<48 hex> — сразу убираем из адреса
 function takeHash() {
   const m = /^#t=([0-9a-f]{48})$/i.exec(location.hash);
@@ -1194,7 +1215,11 @@ window.addEventListener("hashchange", () => { const code = takeHash(); if (code)
   render();
   if (code) { lastLoad = Date.now(); enter(code, true); }
   else if (S.token) { lastLoad = Date.now(); loadInit(); }
-  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator) {
+    let hadSw = !!navigator.serviceWorker.controller;   // первая установка — не «новая версия»
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (!hadSw) { hadSw = true; return; } swNew = true; swApply(); });
+    if (location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
 })();
 </script>
 </body>
