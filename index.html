@@ -1,0 +1,915 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111315" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="День">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>День</title>
+<style>
+:root{--bg:#f6f6f4;--card:#ffffff;--ink:#191919;--muted:#666666;--line:#efefec;--chip:#c9c9c4;--accent:#1a5fb4;--on-accent:#ffffff;
+--badge:#eeeeea;--badge-ink:#4a4a4a;--series:#257de0;--neg:#ec4647;--grid:#e7e7e7;--axis:#c2c2c2;--lane:#fafaf8;--sel:#efefec;--warn:#8a5a00;--warn-bg:#fdf3d8;--err:#b3261e}
+@media (prefers-color-scheme: dark){:root{--bg:#111315;--card:#1c1f22;--ink:#f0f0ee;--muted:#a0a4a8;--line:#2a2e32;--chip:#3f444a;--accent:#6aaaf2;--on-accent:#0b1520;
+--badge:#2a2e32;--badge-ink:#c9cdd1;--series:#4f9bf0;--neg:#f06a6b;--grid:#2a2e32;--axis:#4a4f55;--lane:#171a1c;--sel:#262a2f;--warn:#f1c76a;--warn-bg:#33290f;--err:#ff8a80}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,system-ui,sans-serif;font-size:15px;line-height:1.35}
+body{min-height:100vh;min-height:100dvh;overscroll-behavior-y:contain}
+button,input,textarea{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2{margin:0}
+.wrap{max-width:480px;margin:0 auto;padding-bottom:calc(92px + env(safe-area-inset-bottom));padding-top:env(safe-area-inset-top)}
+.top{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 4px}
+.top h1{font-size:18px;font-weight:600;text-align:center;flex:1}
+.round{width:44px;height:44px;border:none;border-radius:22px;background:var(--card);display:flex;align-items:center;justify-content:center;flex:none}
+.round:disabled{opacity:.35}
+.sub{font-size:13px;color:var(--muted)}
+.center{text-align:center}
+.banner{margin:8px 16px 0;padding:8px 12px;border-radius:10px;background:var(--warn-bg);color:var(--warn);font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px 0}
+.card{background:var(--card);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.card .lab{font-size:12px;color:var(--muted)}
+.card .val{font-size:26px;font-weight:600;line-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .val small{font-size:13px;font-weight:500;color:var(--muted)}
+.card .val.sm{font-size:22px}
+.syncrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 16px 0;font-size:13px;color:var(--muted)}
+.syncrow .link{min-height:44px;padding:6px 0 6px 12px;flex:none}
+.syncrow .link:disabled{opacity:.5}
+.sect{display:flex;align-items:baseline;justify-content:space-between;padding:20px 16px 8px}
+.sect h2{font-size:16px;font-weight:600}
+.link{border:none;background:none;color:var(--accent);font-size:14px;font-weight:500;padding:6px 0}
+.list{margin:0 16px;background:var(--card);border-radius:14px;overflow:hidden}
+.row{display:flex;gap:12px;min-height:48px;padding:10px 14px;border:none;border-bottom:1px solid var(--line);background:none;width:100%;text-align:left}
+.row:last-child{border-bottom:none}
+.row .t{width:42px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:2px;flex:none}
+.row .b{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.row .h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.badge{font-size:11px;font-weight:600;color:var(--badge-ink);background:var(--badge);border-radius:6px;padding:2px 6px;white-space:nowrap}
+.row .ti{font-size:15px;font-weight:500}
+.row .d{font-size:13px;line-height:18px;color:var(--muted);overflow-wrap:anywhere}
+.empty{padding:18px 14px;font-size:14px;color:var(--muted)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--grid);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav .in{max-width:480px;margin:0 auto;display:flex;align-items:center;justify-content:space-around;height:76px}
+nav button.tab{border:none;background:none;padding:14px 24px;font-size:14px;font-weight:500;color:var(--muted)}
+nav button.tab[aria-current=page]{font-weight:700;color:var(--accent)}
+.fab{width:56px;height:56px;border:none;border-radius:28px;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center}
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:10;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.sheet .in{max-width:480px;margin:0 auto;padding:env(safe-area-inset-top) 0 calc(28px + env(safe-area-inset-bottom))}
+.sheet .top h1{text-align:left;font-size:20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px}
+.chip{min-height:44px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:500;background:var(--card);color:var(--ink);border:1px solid var(--chip)}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.chip.sq{min-width:44px;padding:0}
+.chips.eq{flex-wrap:nowrap}.chips.eq .chip{flex:1;padding:0;min-width:0}
+.field{padding:14px 16px 0;display:flex;flex-direction:column;gap:6px}
+.field .chips{padding:0}
+.field label,.field .lab{font-size:13px;color:var(--muted)}
+.field .hint{font-size:12px;color:var(--muted)}
+.inp{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--chip);background:var(--card);font-size:16px}
+textarea.inp{min-height:72px;resize:vertical}
+.btn{display:block;width:calc(100% - 32px);margin:20px 16px 0;min-height:50px;border:none;border-radius:12px;background:var(--accent);color:var(--on-accent);font-size:16px;font-weight:600}
+.btn:disabled{opacity:.5}
+.btn.ghost{background:none;color:var(--accent);border:1px solid var(--chip);margin-top:10px}
+.btn.danger{background:none;color:var(--err);border:1px solid var(--chip);margin-top:10px}
+.note{padding:12px 16px 0;font-size:12px;line-height:17px;color:var(--muted)}
+.err{padding:10px 16px 0;font-size:14px;color:var(--err)}
+.prod{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.prod:last-child{border-bottom:none}
+.prod .n{flex:1;min-width:0}
+.prod .n div:first-child{font-size:15px;font-weight:500}
+.prod .n .off{color:var(--muted)}
+.prod .g{width:56px;text-align:center;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;border:none;background:none;min-height:44px;padding:0}
+.step{width:44px;height:44px;border-radius:22px;border:1px solid var(--chip);background:var(--card);display:flex;align-items:center;justify-content:center;flex:none}
+.total{margin:12px 16px 0;background:var(--card);border-radius:14px;padding:12px 14px}
+.total .k{font-size:22px;font-weight:600}
+.photos{display:flex;gap:8px;flex-wrap:wrap}
+.photos .ph{position:relative;width:72px;height:72px;border-radius:10px;overflow:hidden;background:var(--sel)}
+.photos img{width:100%;height:100%;object-fit:cover;display:block}
+.photos .x{position:absolute;top:0;right:0;width:28px;height:28px;border:none;border-radius:0 0 0 10px;background:rgba(0,0,0,.55);color:#fff;font-size:16px;line-height:1}
+.big img{width:100%;border-radius:12px;display:block;margin-top:8px}
+.toast{position:fixed;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));max-width:448px;margin:0 auto;background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:12px;font-size:14px;z-index:30}
+.box{margin:14px 16px 0;background:var(--card);border-radius:14px;padding:12px}
+.chart{display:flex}
+.ticks{position:relative;width:68px;height:140px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
+.ticks div{position:absolute;right:8px}
+.plot{position:relative;flex:1;height:140px;min-width:0}
+.plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.plot .hit{position:absolute;inset:0;display:flex}
+.plot .hit button{flex:1;min-width:0;height:140px;padding:0;border:none;background:transparent}
+.xl{position:relative;margin-left:68px;height:20px;font-size:11px;color:var(--muted)}
+.xl span{position:absolute;top:4px;white-space:nowrap}
+.lane{display:flex;align-items:center;height:18px;margin-top:2px}
+.lane .ln{width:68px;font-size:11px;color:var(--badge-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none;padding-right:4px}
+.lane .lt{position:relative;flex:1;height:18px;background:var(--lane)}
+.lane .lt i{position:absolute;top:5px;height:8px;border-radius:4px}
+.fx{display:flex;align-items:center;gap:8px;min-height:36px}
+.fx .nm{flex:1;min-width:0}
+.fx .nm div:first-child{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx .nm div:last-child{font-size:11px;color:var(--muted)}
+.fx .bar{position:relative;width:110px;height:14px;flex:none}
+.fx .bar b{position:absolute;top:0;height:14px}
+.fx .bar u{position:absolute;left:50%;top:-3px;width:1px;height:20px;background:var(--axis)}
+.fx .v{width:52px;text-align:right;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;flex:none}
+.login{padding:80px 24px 0;max-width:420px;margin:0 auto}
+.login h1{font-size:24px;margin-bottom:8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+// День — приложение личного журнала (еда, события, стул, показатели Garmin). Страница без секретов и без данных:
+// все данные приходят из функции Supabase «day» по личному коду, который вводится один раз (или приходит ссылкой #t=<код>).
+const API = "https://pjuwipjyxzxlmhebzdct.supabase.co/functions/v1/day";
+const LS = "day.";            // на github.io все страницы аккаунта делят одно хранилище — у ключей свой префикс
+const $ = (s, r) => (r || document).querySelector(s);
+const app = $("#app");
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ls = {
+  get(k, d) { try { const v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch { /* хранилище переполнено — работаем без кэша */ } },
+  del(k) { try { localStorage.removeItem(LS + k); } catch { /* ignore */ } },
+  wipe() { try { Object.keys(localStorage).filter((k) => k.startsWith(LS)).forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ } },
+};
+const pad = (n) => String(n).padStart(2, "0");
+// сутки и часы — по Берлину, где бы ни был телефон: так же день считает функция и приходят данные Garmin
+const WALL = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const wall = (d) => { const o = { year: "0000", month: "00", day: "00", hour: "00", minute: "00" }; if (!Number.isNaN(d.getTime())) for (const x of WALL.formatToParts(d)) o[x.type] = x.value; return o; };
+const ymd = (d) => { const w = wall(d); return `${w.year}-${w.month}-${w.day}`; };
+const today = () => ymd(new Date());
+const addDays = (s, n) => { const d = new Date(s + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const hm = (iso) => { const d = new Date(iso); if (Number.isNaN(d.getTime())) return ""; const w = wall(d); return w.hour + ":" + w.minute; };
+const localInput = (d) => { const w = wall(d); return `${w.year}-${w.month}-${w.day}T${w.hour}:${w.minute}`; };
+// момент, когда часы в Берлине показывают s («ГГГГ-ММ-ДДTЧЧ:ММ»)
+function at(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(s || "");
+  if (!m) return new Date(NaN);
+  const want = Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]);
+  let t = want;
+  const wallMs = (ms) => { const w = wall(new Date(ms)); return Date.UTC(+w.year, w.month - 1, +w.day, +w.hour, +w.minute); };
+  for (let i = 0; i < 2; i++) t += want - wallMs(t);
+  if (wallMs(t - 3600000) === want) t -= 3600000;   // час, который осенью повторяется: берем первый, чтобы запись не ушла в будущее
+  return new Date(t);
+}
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const dayTitle = (s) => cap(new Intl.DateTimeFormat("ru", { weekday: "long", day: "numeric", month: "long" }).format(new Date(s + "T12:00:00")));
+const shortDate = (s) => new Intl.DateTimeFormat("ru", { day: "numeric", month: "short" }).format(new Date(s + "T12:00:00")).replace(".", "");
+const num = (v, dec) => v === null || v === undefined ? "—" : Number(v).toLocaleString("ru-RU", { minimumFractionDigits: dec || 0, maximumFractionDigits: dec || 0 }).replace(/\u00a0/g, " ");
+const signed = (v, dec) => (v > 0 ? "+" : v < 0 ? "−" : "") + num(Math.abs(v), dec);
+const uuid = () => crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+const ICON = {
+  prev: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l-6 6 6 6"/></svg>',
+  next: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4l6 6-6 6"/></svg>',
+  plus: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  minus: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9h10"/></svg>',
+  more: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 4v10M4 9h10"/></svg>',
+};
+const KIND = { meal: "Еда", intake: "Добавка", stool: "Стул", workout: "Тренировка", procedure: "Процедура", illness: "Болезнь", symptom: "Симптом", event: "Событие" };
+const MEAL = { breakfast: "Завтрак", lunch: "Обед", dinner: "Ужин", snack: "Перекус" };
+const BRISTOL = ["", "Тип 1 — отдельные твердые комочки", "Тип 2 — колбаска из комочков", "Тип 3 — колбаска с трещинами", "Тип 4 — гладкая мягкая колбаска",
+  "Тип 5 — мягкие комочки с четкими краями", "Тип 6 — кашицеобразный", "Тип 7 — водянистый"];
+// стартовые подсказки, пока своих записей мало; свои частые названия идут первыми
+const STARTER = { event: ["Сауна", "Ссора", "Поездка", "Массаж"], symptom: ["Жар", "Сердцебиение", "Вздутие", "Головная боль"], illness: ["Простуда", "Грипп", "Отравление"],
+  procedure: ["Массаж", "Физиотерапия"], intake: [] };
+const METRIC = {
+  hrv: { chip: "HRV", label: "HRV", unit: "мс", long: "мс", dec: 0, f: (v) => v, night: true },
+  resting_hr: { chip: "Пульс", label: "Пульс покоя", unit: "уд/мин", long: "ударов в минуту", dec: 0, f: (v) => v, night: true },
+  sleep_min: { chip: "Сон", label: "Сон", unit: "ч", long: "часов", dec: 1, f: (v) => v / 60, night: true },
+  stress_avg: { chip: "Стресс", label: "Стресс", unit: "", long: "баллов", dec: 0, f: (v) => v, night: false },
+  steps: { chip: "Шаги", label: "Шаги", unit: "тыс.", long: "тысяч шагов", dec: 1, f: (v) => v / 1000, night: false },
+};
+const OTHER = "~other~";
+const LANE_COLORS = ["#257de0", "#f47230", "#00b894", "#6a4ce2", "#ec4647"];
+
+const S = {
+  token: ls.get("token", ""), view: "day", date: today(), sheet: null,
+  init: ls.get("init", null), days: ls.get("days", {}), queue: ls.get("queue", []), pat: ls.get("pat", null),
+  metric: "hrv", sel: null, offline: false, busy: false, syncing: false, toastT: 0,
+};
+
+// ---------- сеть ----------
+class ApiError extends Error { constructor(msg, status, app) { super(msg); this.status = status; this.app = !!app; } }
+// quiet — проверка нового кода: отказ не выбрасывает из приложения
+async function api(action, body, quiet, code) {
+  let res;
+  try {
+    res = await fetch(API, { method: "POST", headers: { "content-type": "application/json", "x-day-token": code || S.token }, body: JSON.stringify({ action, ...(body || {}) }), cache: "no-store" });
+  } catch { S.offline = true; throw new ApiError("Нет сети", 0); }
+  S.offline = false;
+  let data = {};
+  try { data = await res.json(); } catch { /* пустой ответ */ }
+  if (res.status === 401) { if (!quiet) signOut(); throw new ApiError("Код не подошел", 401); }
+  // app — отказ по содержанию от самой функции (в теле есть error); 404 невыкаченной функции или шлюза таким не считается
+  if (!res.ok) throw new ApiError(res.status === 429 ? "Слишком много попыток входа. Подождите 15 минут." : res.status >= 500 ? "Сервер не ответил. Попробуйте еще раз." : (data.error || "Ошибка"), res.status, typeof data.error === "string");
+  return data;
+}
+// код отозван: с телефона уходят код и кэш, а записи, которые еще не отправлены, остаются и уйдут после нового входа
+function signOut() { const q = S.queue; S.token = ""; ls.wipe(); ls.set("queue", q); S.init = null; S.days = {}; S.pat = null; S.sheet = null; render(); }
+function applyInit(r) { S.init = { today: r.today, products: r.products, recent: r.recent, sync: r.sync }; ls.set("init", S.init); keepDay(r.day); }
+// вход по коду или по ссылке: код сохраняется только после того, как сервер его принял
+async function enter(code, viaLink) {
+  const prev = S.token;
+  try { const r = await api("init", null, true, code); S.token = code; ls.set("token", code); applyInit(r); S.sheet = null; render(); flush(); }
+  catch (e) {
+    const msg = viaLink && e.status === 401 ? "Ссылка входа не подошла." : e.message;
+    if (prev) { toast(viaLink ? msg + " Остался прежний код." : msg); loadInit(); } else render(msg);
+  }
+}
+// перерисовка из фона (ответ сервера, очередь): открытую форму не трогаем, иначе пропадут набранный текст и клавиатура
+function refresh() { if (S.sheet && S.sheet.type !== "entry") return; render(); }
+function belongs(e, date) {
+  const a = ymd(new Date(e.started_at));
+  return e.kind === "illness" ? a <= date && (!e.ended_at || ymd(new Date(e.ended_at)) >= date) : a === date;
+}
+// ответ сервера сразу кладется в кэш дней: запись не пропадет с экрана, даже если день потом не загрузится
+function putEntry(en) {
+  for (const date of Object.keys(S.days)) { const d = S.days[date]; d.entries = d.entries.filter((x) => x.id !== en.id); if (belongs(en, date)) d.entries.push(en); }
+  ls.set("days", S.days);
+}
+function dropEntry(id) { for (const d of Object.values(S.days)) d.entries = d.entries.filter((x) => x.id !== id); ls.set("days", S.days); }
+
+function keepDay(d) {
+  S.days[d.date] = d;
+  // открытый день остается всегда, даже если он старше остальных сохраненных
+  const keys = Object.keys(S.days).filter((k) => k !== d.date && k !== S.date).sort();
+  while (keys.length > 12) delete S.days[keys.shift()];
+  ls.set("days", S.days);
+}
+async function loadInit() {
+  try {
+    applyInit(await api("init"));
+  } catch (e) { if (e.status && e.status !== 401) toast(e.message); }
+  refresh();
+  flush();
+}
+async function loadDay(date) {
+  try { keepDay(await api("day", { date })); } catch (e) { if (e.status && e.status !== 401) toast(e.message); }
+  if (S.date === date) refresh();
+}
+async function loadPatterns() {
+  try { S.pat = await api("patterns", { days: 30 }); ls.set("pat", S.pat); } catch (e) { if (e.status && e.status !== 401) toast(e.message); }
+  if (S.view === "links") refresh();
+}
+
+// очередь записей: запись сначала ложится в телефон, потом уходит на сервер; без сети ждет и уходит сама
+function enqueue(job) { S.queue.push(job); ls.set("queue", S.queue); }
+let flushing = false, inFlight = null, flushAgain = false;
+const sentIds = new Map(); // uid → id на сервере: «Убрать» из карточки, открытой до отправки
+async function flush() {
+  if (!S.token) return;
+  if (flushing) { flushAgain = true; return; }   // сеть вернулась, пока уходила неудачная попытка: повторить сразу после нее
+  flushing = true; flushAgain = false;
+  let changed = false;
+  try {
+    while (S.queue.length && S.token) {
+      const job = S.queue[0];
+      let r = null;
+      inFlight = job;
+      if (!job.tried) { job.tried = true; ls.set("queue", S.queue); }   // отметка переживает перезапуск: «Убрать» такую запись = дослать и скрыть
+      try {
+        r = job.op === "hide" ? await api("hide", { id: job.id }) : await api("save", { entry: job.entry });
+      } catch (e) {
+        // из очереди уходит только запись, которую функция разобрала и отклонила по содержанию;
+        // нет сети, сбой сервера, отозванный код, функция не отвечает — запись ждет следующей попытки
+        if (!((e.status === 400 || e.status === 404 || e.status === 409) && e.app)) break;
+        if (!job.gone) toast("Запись не принята: " + e.message);
+      } finally { inFlight = null; }
+      S.queue = S.queue.filter((j) => j !== job); changed = true;   // убираем именно отправленное задание, а не «первое в очереди»
+      if (job.op === "hide") dropEntry(job.id);
+      else if (r && r.entry) {
+        if (job.entry.uid) sentIds.set(job.entry.uid, r.entry.id);
+        if (job.gone) S.queue.push({ op: "hide", id: r.entry.id }); else putEntry(r.entry);   // запись убрали, пока она уходила
+      }
+      ls.set("queue", S.queue);
+    }
+  } finally { flushing = false; inFlight = null; }
+  if (!S.token) return;
+  const again = flushAgain && S.queue.length > 0; flushAgain = false;
+  if (changed) { await loadDay(S.date); if (S.token) api("init").then((r) => { S.init = { today: r.today, products: r.products, recent: r.recent, sync: r.sync }; ls.set("init", S.init); }).catch(() => {}); }
+  refresh();
+  if (again) return flush();
+}
+
+function toast(msg) {
+  clearTimeout(S.toastT);
+  let t = $(".toast");
+  if (!t) { t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+  t.textContent = msg;
+  S.toastT = setTimeout(() => t.remove(), 4000);
+}
+
+// ---------- тексты записей ----------
+const dur = (m) => m >= 60 ? (m % 60 ? `${Math.floor(m / 60)} ч ${m % 60} мин` : `${m / 60} ч`) : `${m} мин`;
+function titleOf(e) {
+  if (e.kind === "symptom" && e.data && e.data.severity) return `${e.title}, сила ${e.data.severity} из 5`;
+  if ((e.kind === "event" || e.kind === "procedure" || e.kind === "workout") && e.data && e.data.duration_min) return `${e.title}, ${dur(e.data.duration_min)}`;
+  return e.title || KIND[e.kind];
+}
+function detailOf(e, all) {
+  const d = e.data || {}, out = [];
+  if (e.kind === "meal") {
+    const items = (d.items || []).map((i) => `${i.title} ${num(i.grams)} г`).join(", ");
+    if (items) out.push(items);
+    if (d.kcal !== undefined && d.kcal !== null) out.push(`${num(d.kcal)} ккал`);
+    if ((e.photos || []).length) out.push("фото");
+  } else if (e.kind === "intake") {
+    if (d.dose) out.push(d.dose);
+  } else if (e.kind === "workout") {
+    if (e.source === "garmin") out.push("Из Garmin");
+    if (d.distance_km) out.push(`${num(d.distance_km, 1)} км`);
+    if (d.avg_hr) out.push(`средний пульс ${num(d.avg_hr)}`);
+  } else if (e.kind === "illness") {
+    const a = shortDate(ymd(new Date(e.started_at)));
+    out.push(e.ended_at ? `${a} — ${shortDate(ymd(new Date(e.ended_at)))}` : `с ${a}, еще болею`);
+  } else if (e.kind === "symptom" && e.ref_id) {
+    const ref = (all || []).find((x) => x.id === e.ref_id);
+    if (ref) out.push(`Связано с записью «${ref.title || KIND[ref.kind]}»`);
+  }
+  if (e.note) out.push(e.note);
+  if (e.pending) out.push("ждет отправки");
+  return out.join(" · ") || (e.kind === "stool" ? "Без комментариев" : "");
+}
+// записи дня: с сервера плюс то, что еще в очереди
+function entriesOf(date) {
+  const day = S.days[date];
+  let list = day ? day.entries.slice() : [];
+  for (const job of S.queue) {
+    if (job.op === "hide") { list = list.filter((e) => e.id !== job.id); continue; }
+    if (job.gone) continue;
+    const e = job.show || job.entry;
+    if (e.id) { list = list.map((x) => x.id === e.id ? { ...x, ...e, pending: true } : x); continue; }
+    if (belongs(e, date)) {
+      list.push({ ...e, id: "q:" + e.uid, source: "app", pending: true });
+    }
+  }
+  const t0 = at(date + "T00:00").getTime();
+  return list.sort((a, b) => Math.max(t0, new Date(a.started_at).getTime()) - Math.max(t0, new Date(b.started_at).getTime()));
+}
+
+// ---------- экран «День» ----------
+function cardsHtml(day) {
+  const m = day && day.m || {}, base = day && day.base || {};
+  const usual = (k, dec, f) => {
+    const v = m[k], b = base[k];
+    if (v === null || v === undefined) return "нет данных";
+    if (b === null || b === undefined) return "&nbsp;";
+    const fv = f ? f(v) : v, fb = f ? f(b) : b, diff = Math.round((fv - fb) * (dec ? 10 : 1)) / (dec ? 10 : 1);
+    return `обычно ${num(fb, dec)}${diff ? " · " + signed(diff, dec) : ""}`;
+  };
+  const sleep = m.sleep_min ? `${Math.floor(m.sleep_min / 60)} ч ${pad(m.sleep_min % 60)} мин` : "—";
+  const sleepSub = m.sleep_start && m.sleep_end ? `${String(m.sleep_start).slice(11, 16)} → ${String(m.sleep_end).slice(11, 16)}` : m.sleep_min ? "&nbsp;" : "нет данных";
+  const ws = day ? entriesOf(day.date).filter((e) => e.kind === "workout") : [];
+  const wMin = ws.reduce((s, e) => s + (e.data && e.data.duration_min || 0), 0);
+  const wSub = ws.length ? esc(ws.map((e) => e.title).join(", ")) : "не было";
+  const card = (lab, val, unit, sub, cls) => `<div class="card"><div class="lab">${lab}</div><div class="val ${cls || ""}">${val}${unit ? ` <small>${unit}</small>` : ""}</div><div class="lab">${sub}</div></div>`;
+  return `<div class="grid">
+${card("HRV ночи", num(m.hrv), m.hrv ? "мс" : "", usual("hrv"))}
+${card("Пульс покоя", num(m.resting_hr), m.resting_hr ? "уд/мин" : "", usual("resting_hr"))}
+${card("Сон", sleep, "", sleepSub, "sm")}
+${card("Стресс", num(m.stress_avg), "", usual("stress_avg"))}
+${card("Шаги", num(m.steps), "", usual("steps"))}
+${card("Тренировка", ws.length ? (wMin ? dur(wMin) : String(ws.length)) : "—", "", wSub, "sm")}
+</div>`;
+}
+// когда Garmin собирался в последний раз; сбор идет сам раз в день, кнопка — сейчас
+function syncHtml() {
+  const s = S.init && S.init.sync, t = s && s.at ? new Date(s.at) : null;
+  const when = t && !Number.isNaN(t.getTime()) ? (ymd(t) === today() ? "сегодня" : ymd(t) === addDays(today(), -1) ? "вчера" : shortDate(ymd(t))) + " в " + hm(s.at) : "";
+  const text = S.syncing ? "Обновляю данные Garmin…" : when ? `Garmin: ${when}${s.ok === false ? " — не полностью" : ""}` : "Garmin: еще не обновлялся";
+  return `<div class="syncrow"><span role="status">${text}</span><button class="link" data-act="sync" ${S.syncing ? "disabled" : ""}>Обновить</button></div>`;
+}
+async function syncNow() {
+  if (S.syncing) return;
+  S.syncing = true; refresh();
+  try {
+    const r = await api("sync", { date: S.date });
+    if (r.sync && S.init) { S.init.sync = r.sync; ls.set("init", S.init); }
+    if (r.day && r.day.date) keepDay(r.day);
+    const good = r.sync && r.sync.ok;
+    toast(r.busy ? "Сбор уже идет. Нажмите еще раз через минуту." : r.recent ? (!r.fresh ? "Сбор еще идет или не удался. Повторите через пару минут." : good ? "Данные свежие: обновлялись меньше двух минут назад." : "Недавняя попытка не удалась. Повторите через пару минут.") : good ? "Данные Garmin обновлены." : "Garmin ответил не полностью. Попробуйте позже.");
+  } catch (e) { if (e.status !== 401) toast(e.status === 503 ? "Garmin не ответил вовремя. Попробуйте позже." : e.status ? e.message : "Нет сети. Обновить не получилось."); }
+  S.syncing = false; refresh();
+}
+function dayHtml() {
+  const day = S.days[S.date], list = entriesOf(S.date), isToday = S.date >= today();
+  const waiting = S.queue.length;
+  const banner = S.offline || waiting ? `<div class="banner" role="status">${S.offline ? "Нет сети. " : ""}${waiting ? `Ждут отправки: ${waiting}. Уйдут сами, когда появится сеть.` : "Показаны сохраненные данные."}</div>` : "";
+  const rows = list.length ? list.map((e) => `<button class="row" data-act="entry" data-id="${esc(e.id)}">
+<div class="t">${new Date(e.started_at).getTime() < at(S.date + "T00:00").getTime() ? "…" : hm(e.started_at)}</div>
+<div class="b"><div class="h"><span class="badge">${KIND[e.kind] || ""}</span><span class="ti">${esc(titleOf(e))}</span></div>
+<div class="d">${esc(detailOf(e, list))}</div></div></button>`).join("") : `<div class="empty">${day ? "Записей за этот день нет." : "Загружаю…"}</div>`;
+  return `<div class="wrap">
+<div class="top"><button class="round" data-act="prev" aria-label="Предыдущий день">${ICON.prev}</button>
+<h1><button class="link" data-act="today" style="color:inherit;font-size:18px;font-weight:600">${esc(dayTitle(S.date))}</button></h1>
+<button class="round" data-act="next" aria-label="Следующий день" ${isToday ? "disabled" : ""}>${ICON.next}</button></div>
+<div class="sub center">${S.date === today() ? "Сегодня" : S.date === addDays(today(), -1) ? "Вчера" : "Нажмите на дату, чтобы вернуться к сегодня"}</div>
+${banner}${cardsHtml(day || { date: S.date })}
+${syncHtml()}
+<div class="sect"><h2>Лента дня</h2><button class="link" data-act="add">Добавить запись</button></div>
+<div class="list">${rows}</div>
+</div>${navHtml()}`;
+}
+function navHtml() {
+  return `<nav><div class="in"><button class="tab" data-act="tab" data-v="day" ${S.view === "day" ? 'aria-current="page"' : ""}>День</button>
+<button class="fab" data-act="add" aria-label="Добавить запись">${ICON.plus}</button>
+<button class="tab" data-act="tab" data-v="links" ${S.view === "links" ? 'aria-current="page"' : ""}>Связи</button></div></nav>`;
+}
+
+// ---------- экран «Связи» ----------
+function linksHtml() {
+  const p = S.pat, def = METRIC[S.metric];
+  const chips = Object.keys(METRIC).map((k) => `<button class="chip" data-act="metric" data-v="${k}" aria-pressed="${k === S.metric}">${METRIC[k].chip}</button>`).join("");
+  if (!p) return `<div class="wrap"><div class="top"><h1 style="text-align:left;font-size:20px">Связи</h1></div><div class="empty">Загружаю…</div></div>${navHtml()}`;
+  const days = p.days, n = days.length, vals = days.map((d) => d[S.metric] === null || d[S.metric] === undefined ? null : def.f(Number(d[S.metric])));
+  const have = vals.filter((v) => v !== null);
+  let body;
+  if (have.length < 2) {
+    body = `<div class="box"><div class="sub">За последние ${n} дней данных по этому показателю почти нет — график появится, когда наберется хотя бы два дня.</div></div>`;
+  } else {
+    let lo = Math.floor(Math.min(...have)), hi = Math.ceil(Math.max(...have));
+    if (hi === lo) hi = lo + 2;
+    if ((hi - lo) % 2) hi += 1;   // середина оси — целое число
+    const X = (i) => (i + 0.5) / n * 100, Y = (v) => 130 - (v - lo) / (hi - lo) * 120;
+    let sel = S.sel === null || S.sel >= n ? n - 1 : S.sel;
+    if (vals[sel] === null && S.sel === null) { for (let i = n - 1; i >= 0; i--) if (vals[i] !== null) { sel = i; break; } }
+    // линия рвется на днях без данных; одиночная точка между пропусками рисуется кружком
+    const segs = []; let cur = [];
+    vals.forEach((v, i) => { if (v === null) { if (cur.length) segs.push(cur); cur = []; } else cur.push([X(i), Y(v)]); });
+    if (cur.length) segs.push(cur);
+    const lines = segs.map((s) => s.length > 1 ? `<polyline points="${s.map((q) => q[0].toFixed(2) + "," + q[1].toFixed(1)).join(" ")}" fill="none" stroke="var(--series)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : "").join("");
+    const dots = segs.filter((s) => s.length === 1).map((s) => `<div style="position:absolute;width:6px;height:6px;border-radius:3px;background:var(--series);left:calc(${s[0][0]}% - 3px);top:${s[0][1] - 3}px"></div>`).join("");
+    const selDate = days[sel].m_date, selVal = vals[sel];
+    const names = (date) => p.groups.filter((g) => g.dates.includes(date)).map((g) => g.name);
+    const same = names(selDate), before = def.night ? names(addDays(selDate, -1)) : [];
+    const evLine = [same.length ? "В этот день: " + same.join(", ") : "", before.length ? "Накануне: " + before.join(", ") : ""].filter(Boolean).join(" · ") || "Событий не записано";
+    const avg = have.reduce((a, b) => a + b, 0) / have.length;
+    const ticks = [hi, (lo + hi) / 2, lo].map((v, i) => `<div style="top:${[3, 63, 123][i]}px">${num(v, Number.isInteger(v) ? 0 : 1)}</div>`).join("");
+    const xl = [0, Math.round((n - 1) / 3), Math.round((n - 1) * 2 / 3), n - 1].map((i, j) => `<span style="${j === 3 ? "right:0" : j === 0 ? "left:0" : `left:${X(i)}%;transform:translateX(-50%)`}">${shortDate(days[i].m_date)}</span>`).join("");
+    // дорожки событий: до пяти групп, сначала те, что стоят в списке «что сдвигает», затем самые частые
+    const fx = (p.effects && p.effects[S.metric]) || [];
+    const first = new Set(days.map((d) => d.m_date));
+    const order = [...fx.map((r) => r.key), ...p.groups.slice().sort((a, b) => b.dates.length - a.dates.length).map((g) => g.key)];
+    const lanes = [...new Set(order)].map((k) => p.groups.find((g) => g.key === k)).filter((g) => g && g.dates.some((d) => first.has(d))).slice(0, 5);
+    const laneHtml = lanes.map((g, li) => {
+      const idx = days.map((d, i) => g.dates.includes(d.m_date) ? i : -1).filter((i) => i >= 0), runs = [];
+      idx.forEach((i) => { const r = runs[runs.length - 1]; if (r && r[1] === i - 1) r[1] = i; else runs.push([i, i]); });
+      const marks = runs.map(([a, b]) => a === b ? `<i style="left:calc(${X(a)}% - 4px);width:8px;background:${LANE_COLORS[li]}"></i>` : `<i style="left:calc(${X(a)}% - 4px);width:calc(${X(b) - X(a)}% + 8px);background:${LANE_COLORS[li]}"></i>`).join("");
+      return `<div class="lane"><div class="ln" title="${esc(g.name)}">${esc(g.name)}</div><div class="lt">${marks}</div></div>`;
+    }).join("");
+    const maxAbs = Math.max(...fx.map((r) => Math.abs(r.diff)), 0.0001);
+    const k = S.metric === "sleep_min" ? 1 / 60 : S.metric === "steps" ? 1 / 1000 : 1;
+    const fxHtml = fx.length ? fx.map((r) => {
+      const dv = r.diff * k, w = Math.max(2, Math.abs(r.diff) / maxAbs * 50), pos = dv > 0;
+      const txt = signed(Math.round(dv * (def.dec ? 10 : 1)) / (def.dec ? 10 : 1), def.dec);
+      return `<div class="fx"><div class="nm"><div>${esc(r.name)}</div><div>${r.n} ${plural(r.n, "день", "дня", "дней")}${r.few ? " · мало" : ""}</div></div>
+<div class="bar"><u></u><b style="${pos ? "left:50%" : `left:${50 - w}%`};width:${w}%;background:${pos ? "var(--series)" : "var(--neg)"};border-radius:${pos ? "0 4px 4px 0" : "4px 0 0 4px"}"></b></div>
+<div class="v">${txt === "0" || txt === "0,0" ? "0" : txt}</div></div>`;
+    }).join("") : `<div class="sub">Пока сравнивать не с чем: нужно хотя бы два дня с одним и тем же событием и показатель за эти дни.</div>`;
+    body = `<div class="box"><div style="font-size:15px;font-weight:600">${shortDate(selDate)} · ${def.label} ${selVal === null ? "нет данных" : num(selVal, def.dec) + (def.unit ? " " + def.unit : "")}</div>
+<div class="sub" style="padding:2px 0 10px">${esc(evLine)}</div>
+<div class="chart"><div class="ticks">${ticks}</div>
+<div class="plot" role="img" aria-label="График: ${def.label} по дням">
+<div style="position:absolute;left:${sel / n * 100}%;top:0;width:${100 / n}%;height:140px;background:var(--sel)"></div>
+<div style="position:absolute;left:0;right:0;top:10px;height:1px;background:var(--grid)"></div>
+<div style="position:absolute;left:0;right:0;top:70px;height:1px;background:var(--grid)"></div>
+<div style="position:absolute;left:0;right:0;top:130px;height:1px;background:var(--axis)"></div>
+<svg viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${dots}
+${selVal === null ? "" : `<div style="position:absolute;width:10px;height:10px;border-radius:7px;background:var(--series);border:2px solid var(--card);box-sizing:content-box;left:calc(${X(sel)}% - 7px);top:${Y(selVal) - 7}px"></div>`}
+<div class="hit">${days.map((d, i) => `<button data-act="pick" data-i="${i}" aria-label="${shortDate(d.m_date)}"></button>`).join("")}</div>
+</div></div>
+<div class="xl">${xl}</div>${laneHtml}
+<div class="sub" style="font-size:12px;line-height:17px;padding-top:10px">Нажмите на день на графике — покажу значение и что было в этот день. Среднее за период: ${num(avg, def.dec)}${def.unit ? " " + def.unit : ""}.</div></div>
+<div class="box" style="display:flex;flex-direction:column;gap:10px"><div><h2 style="font-size:16px;font-weight:600">Что сдвигает ${def.label}</h2>
+<div class="sub" style="font-size:12px">${def.night ? "Ночь после события против остальных ночей" : "Дни с событием против остальных дней"}, ${def.long}</div></div>
+${fxHtml}
+<div class="sub" style="font-size:12px;line-height:17px">Синий — выше, красный — ниже, чем в остальные дни. Пометка «мало» — случаев меньше пяти, вывод делать рано. Совпадение — еще не причина.</div></div>`;
+  }
+  return `<div class="wrap"><div class="top" style="padding-bottom:10px"><div><h1 style="text-align:left;font-size:20px">Связи</h1><div class="sub">Последние ${n} дней</div></div></div>
+<div class="chips eq">${chips}</div>${body}</div>${navHtml()}`;
+}
+function plural(n, one, few, many) { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; }
+
+// ---------- формы ----------
+function defaultTime() {
+  const w = wall(new Date());
+  return `${S.date === today() ? `${w.year}-${w.month}-${w.day}` : S.date}T${w.hour}:${w.minute}`;
+}
+function titleChips(kind) {
+  const mine = ((S.init && S.init.recent && S.init.recent[kind]) || []).map((r) => r.title);
+  const all = [...mine]; for (const s of STARTER[kind] || []) if (!all.some((x) => x.toLowerCase() === s.toLowerCase())) all.push(s);
+  return all.slice(0, 8);
+}
+function openAdd(kind, edit) {
+  if (kind === "meal") return openFood(edit);
+  const f = { kind, edit: edit || null, title: "", other: false, dose: "", bristol: 4, severity: 2, duration: null, ref: null, note: "", time: defaultTime(), from: S.date, to: "", err: "" };
+  if (edit) {
+    const d = edit.data || {};
+    Object.assign(f, { title: edit.title || "", dose: d.dose || "", bristol: d.bristol || 4, severity: d.severity || 2, duration: d.duration_min || null, ref: edit.ref_id || null,
+      note: edit.note || "", time: localInput(new Date(edit.started_at)), from: ymd(new Date(edit.started_at)), to: edit.ended_at ? ymd(new Date(edit.ended_at)) : "" });
+    f.other = !!f.title && !titleChips(kind).includes(f.title);
+  } else {
+    const chips = titleChips(kind);
+    if (chips.length) f.title = chips[0]; else f.other = true;
+    if (kind === "intake") f.dose = lastDose(f.title);
+    if (kind === "event" || kind === "procedure") f.duration = 30;
+  }
+  S.sheet = { type: "form", f };
+  render();
+}
+function lastDose(title) {
+  const r = ((S.init && S.init.recent && S.init.recent.intake) || []).find((x) => x.title === title);
+  return r && r.dose || "";
+}
+const KIND_ORDER = ["meal", "stool", "intake", "event", "symptom", "illness", "procedure"];
+const FORM_TITLE = { stool: "Стул", intake: "Таблетка или добавка", event: "Событие", symptom: "Симптом или реакция", illness: "Болезнь", procedure: "Процедура" };
+function formHtml() {
+  const f = S.sheet.f, k = f.kind, edit = !!f.edit;
+  const kinds = edit ? "" : `<div class="chips">${KIND_ORDER.map((x) => `<button class="chip" data-act="kind" data-v="${x}" aria-pressed="${x === k}">${KIND[x]}</button>`).join("")}</div>`;
+  const chipRow = (items, cur, act) => `<div class="chips">${items.map((x) => `<button class="chip ${String(x.l).length <= 2 ? "sq" : ""}" data-act="${act}" data-v="${esc(x.v)}" aria-pressed="${String(x.v) === String(cur)}">${esc(x.l)}</button>`).join("")}</div>`;
+  const what = { intake: "Что принял", event: "Что произошло", symptom: "Что чувствую", illness: "Что", procedure: "Что" }[k];
+  let h = "";
+  if (k === "stool") {
+    h += `<div class="field"><div class="lab">Упругость (Бристольская шкала)</div>${chipRow([1, 2, 3, 4, 5, 6, 7].map((n) => ({ v: n, l: n })), f.bristol, "bristol")}<div class="hint">${BRISTOL[f.bristol]}</div></div>`;
+  } else {
+    const chips = titleChips(k).map((t) => ({ v: t, l: t }));
+    h += `<div class="field"><div class="lab">${what}</div>${chipRow([...chips, { v: OTHER, l: "Другое" }], f.other ? OTHER : f.title, "title")}
+${f.other ? `<input class="inp" id="f-title" maxlength="80" placeholder="Название" value="${esc(f.title)}" autocomplete="off">` : ""}
+${k === "intake" || k === "event" ? `<div class="hint">Список — ваши частые; новое название добавляется один раз.</div>` : ""}</div>`;
+  }
+  if (k === "intake") h += `<div class="field"><label for="f-dose">Доза</label><input class="inp" id="f-dose" maxlength="60" placeholder="Например: 1 капсула" value="${esc(f.dose)}" autocomplete="off"></div>`;
+  if (k === "symptom") {
+    h += `<div class="field"><div class="lab">Сила</div>${chipRow([1, 2, 3, 4, 5].map((n) => ({ v: n, l: n })), f.severity, "severity")}<div class="hint">1 — едва заметно, 5 — очень сильно</div></div>`;
+    const t = at(f.time).getTime();
+    const cand = entriesOf(ymd(at(f.time))).filter((e) => typeof e.id === "number" && ["meal", "event", "intake", "procedure", "workout"].includes(e.kind) && new Date(e.started_at).getTime() <= t && new Date(e.started_at).getTime() >= t - 8 * 3600000).slice(-4);
+    if (cand.length || f.ref) h += `<div class="field"><div class="lab">Связать с записью</div>${chipRow([...cand.map((e) => ({ v: e.id, l: `${e.title || KIND[e.kind]} ${hm(e.started_at)}` })), { v: "", l: "Нет" }], f.ref || "", "ref")}<div class="hint">Предлагаются записи за последние часы</div></div>`;
+  }
+  if (k === "event" || k === "procedure") h += `<div class="field"><div class="lab">Сколько длилось</div>${chipRow([{ v: 15, l: "15 мин" }, { v: 30, l: "30 мин" }, { v: 60, l: "1 час" }, { v: "", l: "Не важно" }], f.duration || "", "duration")}</div>`;
+  if (k === "illness") {
+    h += `<div class="field"><label for="f-from">Началась</label><input class="inp" id="f-from" type="date" value="${esc(f.from)}" max="${today()}"></div>
+<div class="field"><label for="f-to">Закончилась</label><input class="inp" id="f-to" type="date" value="${esc(f.to)}" max="${today()}"><div class="hint">Пусто — еще болею. На графике болезнь видна как период.</div></div>`;
+  } else {
+    h += `<div class="field"><label for="f-time">${k === "event" || k === "procedure" ? "Время начала" : "Время"}</label><input class="inp" id="f-time" type="datetime-local" value="${esc(f.time)}"></div>`;
+  }
+  h += `<div class="field"><label for="f-note">${k === "stool" ? "Комментарий" : "Заметка"}</label><textarea class="inp" id="f-note" maxlength="500" placeholder="${k === "illness" ? "Температура, чем лечился" : "Необязательно"}">${esc(f.note)}</textarea></div>`;
+  return `<div class="sheet"><div class="in"><div class="top"><h1>${edit ? "Правка записи" : "Новая запись"}</h1><button class="link" data-act="close">Закрыть</button></div>
+${kinds}<div class="sect" style="padding-bottom:0"><h2>${FORM_TITLE[k]}</h2></div>${h}
+${f.err ? `<div class="err" role="alert">${esc(f.err)}</div>` : ""}
+<button class="btn" data-act="save">Сохранить</button>
+${edit ? "" : `<div class="note">То же самое можно сказать в чате, например: «сауна 30 минут в 18:30» или «стул в 7:10, тип 4» — запись появится здесь.</div>`}
+</div></div>`;
+}
+function readForm() {
+  const f = S.sheet.f, g = (id) => { const el = $("#" + id); return el ? el.value : undefined; };
+  const set = (key, id) => { const v = g(id); if (v !== undefined) f[key] = v; };
+  if (f.other) set("title", "f-title");
+  set("dose", "f-dose"); set("time", "f-time"); set("note", "f-note"); set("from", "f-from"); set("to", "f-to");
+}
+function saveForm() {
+  readForm();
+  const f = S.sheet.f, k = f.kind, title = (f.title || "").trim();
+  const fail = (m) => { f.err = m; render(); };
+  if (k !== "stool" && !title) return fail("Нужно название.");
+  const e = { kind: k, title, note: f.note.trim() || null, data: {} }, was = f.edit;
+  if (k === "illness") {
+    if (!f.from) return fail("Укажите, когда началась болезнь.");
+    if (f.to && f.to < f.from) return fail("Конец раньше начала.");
+    // даты не трогали — остается точное время из записи (например, начало болезни, названное в чате)
+    e.started_at = was && f.from === ymd(new Date(was.started_at)) ? was.started_at : at(f.from + "T00:00").toISOString();
+    e.ended_at = !f.to ? null : was && was.ended_at && f.to === ymd(new Date(was.ended_at)) ? was.ended_at : new Date(Math.min(Date.now(), at(f.to + "T23:59").getTime())).toISOString();
+    if (e.ended_at && e.ended_at < e.started_at) e.ended_at = e.started_at;
+  } else {
+    const t = at(f.time);
+    if (Number.isNaN(t.getTime())) return fail("Укажите время.");
+    if (t.getTime() > Date.now() + 36 * 3600000) return fail("Время не может быть позже завтра.");
+    e.started_at = was && f.time === localInput(new Date(was.started_at)) ? was.started_at : t.toISOString();
+  }
+  if (k === "stool") e.data.bristol = Number(f.bristol);
+  if (k === "intake" && f.dose.trim()) e.data.dose = f.dose.trim();
+  if (k === "symptom") { e.data.severity = Number(f.severity); e.ref_id = f.ref ? Number(f.ref) : null; }   // связь шлет только форма симптома
+  if ((k === "event" || k === "procedure") && f.duration) e.data.duration_min = Number(f.duration);
+  // конец события сервер считает из длительности; «конца нет» шлем, только когда длительность была и ее убрали
+  if (was) { e.id = was.id; if ((k === "event" || k === "procedure") && !f.duration && (was.data || {}).duration_min) e.ended_at = null; } else e.uid = uuid();
+  enqueue({ op: "save", entry: e });
+  if (k !== "illness") S.date = ymd(new Date(e.started_at)); else S.date = S.date < f.from ? f.from : S.date;
+  S.sheet = null; S.view = "day";
+  render(); flush();
+}
+
+// ---------- еда ----------
+function mealByHour(h) { return h < 11 ? "breakfast" : h < 16 ? "lunch" : h < 21 ? "dinner" : "snack"; }
+function openFood(edit) {
+  const f = { edit: edit || null, meal: mealByHour(Number(wall(new Date()).hour)), grams: {}, time: defaultTime(), note: "", photos: [], kept: [], err: "", busy: false };
+  if (edit) {
+    const d = edit.data || {};
+    f.meal = d.meal || f.meal; f.time = localInput(new Date(edit.started_at)); f.note = edit.note || ""; f.kept = (edit.photos || []).slice();
+    const known = new Set(products().map((p) => p.id));
+    for (const it of d.items || []) if (known.has(it.product_id)) f.grams[it.product_id] = it.grams;
+    f.extra = (d.items || []).filter((it) => !known.has(it.product_id));   // позиции из чата, без шаблонного продукта: здесь не меняются и не теряются
+  } else if (S.date !== today()) f.meal = mealByHour(12);
+  S.sheet = { type: "food", f };
+  render();
+}
+const products = () => ((S.init && S.init.products) || []);
+function foodTotals(f) {
+  const t = { kcal: 0, p: 0, f: 0, c: 0, known: true, any: false };
+  for (const pr of products()) {
+    const g = f.grams[pr.id] || 0; if (!g) continue;
+    t.any = true;
+    if (pr.kcal_100 === null || pr.kcal_100 === undefined) { t.known = false; continue; }
+    t.kcal += g / 100 * pr.kcal_100; t.p += g / 100 * (pr.protein_100 || 0); t.f += g / 100 * (pr.fat_100 || 0); t.c += g / 100 * (pr.carbs_100 || 0);
+  }
+  return t;
+}
+function foodHtml() {
+  const f = S.sheet.f, list = products().filter((p) => p.active || f.grams[p.id]);
+  const meals = Object.keys(MEAL).map((m) => `<button class="chip" data-act="meal" data-v="${m}" aria-pressed="${m === f.meal}">${MEAL[m]}</button>`).join("");
+  const rows = list.map((p) => {
+    const g = f.grams[p.id] || 0;
+    const sub = [`шаг ${num(p.step_g)} г`, p.kcal_100 === null || p.kcal_100 === undefined ? "состав не задан" : `${num(p.kcal_100)} ккал/100 г`].join(" · ");
+    return `<div class="prod"><div class="n"><div class="${g ? "" : "off"}">${esc(p.title)}</div><div class="sub" style="font-size:12px">${sub}</div></div>
+<button class="step" data-act="dec" data-id="${p.id}" aria-label="Меньше: ${esc(p.title)}">${ICON.minus}</button>
+<button class="g" data-act="grams" data-id="${p.id}" aria-label="Вес: ${esc(p.title)}">${g ? num(g) + " г" : "—"}</button>
+<button class="step" data-act="inc" data-id="${p.id}" aria-label="Больше: ${esc(p.title)}">${ICON.more}</button></div>`;
+  }).join("");
+  const t = foodTotals(f);
+  const total = !t.any ? `<div class="sub">Выберите продукты и вес — или сохраните только фото и заметку.</div>` : t.known ? `<div class="k">${num(t.kcal)} ккал</div><div class="sub">белок ${num(t.p)} г · жир ${num(t.f)} г · углеводы ${num(t.c)} г</div>`
+    : `<div class="sub">Калории не считаю: состав задан не у всех выбранных продуктов.</div>`;
+  const ph = [...f.kept.map((p, i) => `<div class="ph"><div class="sub" style="padding:26px 4px;text-align:center;font-size:11px">фото ${i + 1}</div><button class="x" data-act="unkeep" data-i="${i}" aria-label="Убрать фото">×</button></div>`),
+    ...f.photos.map((p, i) => `<div class="ph"><img src="${p.url}" alt="Фото ${i + 1}"><button class="x" data-act="unphoto" data-i="${i}" aria-label="Убрать фото">×</button></div>`)].join("");
+  return `<div class="sheet"><div class="in"><div class="top"><h1>${f.edit ? "Правка еды" : "Еда"}</h1><button class="link" data-act="${f.edit ? "close" : "back"}">${f.edit ? "Закрыть" : "Назад"}</button></div>
+<div class="chips">${meals}</div>
+<div class="sect" style="padding-bottom:6px"><h2>Заполнить одним нажатием</h2></div>
+<div class="chips"><button class="chip" data-act="usual">Обычный прием</button><button class="chip" data-act="yesterday">Как вчера</button><button class="chip" data-act="clear">Очистить</button></div>
+<div class="list" style="margin-top:14px">${rows || `<div class="empty">Шаблонных продуктов пока нет. Добавьте первый — название, шаг веса и, если знаете, состав на 100 г.</div>`}</div>
+${(f.extra || []).length ? `<div class="note" style="padding-top:8px">Записано через чат и здесь не меняется: ${esc(f.extra.map((i) => `${i.title}${i.grams ? ` ${num(i.grams)} г` : ""}`).join(", "))}. В итог ниже не входит.</div>` : ""}
+<div style="padding:4px 16px 0"><button class="link" data-act="product">Добавить свой продукт в шаблоны</button></div>
+<div class="total"><div class="sub" style="font-size:12px">Итого за прием</div>${total}</div>
+<div class="field"><div class="lab">Фото</div><div class="photos">${ph}</div>
+${f.kept.length + f.photos.length < 4 ? `<label class="link" style="display:inline-block;cursor:pointer">Добавить фото<input id="f-photo" type="file" accept="image/*" hidden></label>` : ""}</div>
+<div class="field"><label for="f-time">Время</label><input class="inp" id="f-time" type="datetime-local" value="${esc(f.time)}"></div>
+<div class="field"><label for="f-note">Заметка</label><textarea class="inp" id="f-note" maxlength="500" placeholder="Необязательно">${esc(f.note)}</textarea></div>
+${f.err ? `<div class="err" role="alert">${esc(f.err)}</div>` : ""}
+<button class="btn" data-act="save-food" ${f.busy ? "disabled" : ""}>${f.busy ? "Отправляю фото…" : "Сохранить"}</button>
+<div class="note">Через чат то же самое: «обед: хек 150, рис 100, овощи 150» или фото тарелки — запись появится здесь.</div>
+</div></div>`;
+}
+function readFood() { const f = S.sheet.f, t = $("#f-time"), n = $("#f-note"); if (t) f.time = t.value; if (n) f.note = n.value; }
+// фото уменьшается на телефоне до 1600 точек по длинной стороне и уходит JPEG
+function shrink(file) {
+  return new Promise((ok, bad) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob((b) => b ? ok(b) : bad(new Error("фото не прочиталось")), "image/jpeg", 0.82);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); bad(new Error("фото не прочиталось")); };
+    img.src = url;
+  });
+}
+async function saveFood() {
+  readFood();
+  const f = S.sheet.f, fail = (m) => { f.err = m; f.busy = false; render(); };
+  // продукт, которого нет в списке на телефоне (добавлен из чата только что), уходит обратно как был
+  const items = [...products().filter((p) => f.grams[p.id] > 0).map((p) => ({ product_id: p.id, grams: f.grams[p.id] })),
+    ...(f.extra || []).filter((it) => it.product_id).map((it) => ({ product_id: it.product_id, grams: it.grams }))];
+  const t = at(f.time), extra = f.extra || [];
+  if (Number.isNaN(t.getTime())) return fail("Укажите время.");
+  if (t.getTime() > Date.now() + 36 * 3600000) return fail("Время не может быть позже завтра.");
+  if (!items.length && !extra.length && !f.photos.length && !f.kept.length && !f.note.trim()) return fail("Выберите продукты, добавьте фото или заметку.");
+  const uid = f.edit ? null : uuid(), photoUid = f.photoUid || (f.photoUid = uuid());
+  const photos = f.kept.slice();
+  if (f.photos.length) {
+    f.busy = true; f.err = ""; render();
+    try {
+      // занятые номера — и у оставленных, и у уже загруженных в прошлую попытку: иначе два фото получат один путь
+      const used = new Set();
+      for (const path of [...photos, ...f.photos.map((x) => x.path).filter(Boolean)]) { const a = path.split("/"); if (a[1] === photoUid) used.add(Number(a[2][0])); }
+      for (const p of f.photos) {
+        if (p.path) { photos.push(p.path); continue; }
+        let n = 0; while (used.has(n)) n++; used.add(n);
+        const s = await api("photo_sign", { uid: photoUid, n });
+        const up = await fetch(s.url, { method: "PUT", headers: { "content-type": "image/jpeg", "x-upsert": "true" }, body: p.blob });
+        if (!up.ok) throw new ApiError("Фото не загрузилось. Попробуйте еще раз.", up.status);
+        p.path = s.path; photos.push(s.path);
+      }
+    } catch (e) { if (!S.sheet || S.sheet.f !== f) { f.busy = false; return; } return fail(e.status === 0 || !(e instanceof ApiError) ? "Нет сети: фото не отправить. Повторите позже или уберите фото." : e.message); }
+    if (!S.sheet || S.sheet.f !== f) { f.busy = false; return; }   // форму закрыли, пока шли фото: запись не создаем
+  }
+  const e = { kind: "meal", started_at: f.edit && f.time === localInput(new Date(f.edit.started_at)) ? f.edit.started_at : t.toISOString(), note: f.note.trim() || null, data: { meal: f.meal, items }, photos };
+  if (f.edit) e.id = f.edit.id; else e.uid = uid;
+  // для показа до ответа сервера: название и состав считаем так же, как сервер
+  const byId = new Map(products().map((p) => [p.id, p])), tot = foodTotals(f);
+  const show = { ...e, title: MEAL[f.meal], data: { meal: f.meal, items: [...items.filter((i) => byId.has(i.product_id)).map((i) => ({ ...i, title: byId.get(i.product_id).title })), ...extra], ...(tot.any && tot.known && !extra.length ? { kcal: Math.round(tot.kcal) } : {}) } };
+  enqueue({ op: "save", entry: e, show });
+  f.photos.forEach((p) => URL.revokeObjectURL(p.url));
+  S.date = ymd(new Date(e.started_at)); S.sheet = null; S.view = "day";
+  render(); flush();
+}
+function productHtml() {
+  const f = S.sheet.f, inp = (id, lab, val, ph, mode) => `<div class="field"><label for="${id}">${lab}</label><input class="inp" id="${id}" value="${esc(val)}" placeholder="${ph || ""}" ${mode ? `inputmode="${mode}"` : ""} autocomplete="off"></div>`;
+  return `<div class="sheet"><div class="in"><div class="top"><h1>Свой продукт</h1><button class="link" data-act="back-food">Назад</button></div>
+${inp("p-title", "Название", f.title, "Например: Хек отварной")}
+${inp("p-step", "Шаг веса, г", f.step_g, "50", "decimal")}
+${inp("p-default", "Вес в обычном приеме, г", f.default_g, "0 — в обычный прием не входит", "decimal")}
+<div class="sect" style="padding-bottom:0"><h2>Состав на 100 г готового продукта</h2></div>
+<div class="note" style="padding-top:4px">Необязательно. Без состава продукт записывается, но калории приема не считаются.</div>
+${inp("p-kcal", "Калории, ккал", f.kcal_100, "", "decimal")}${inp("p-protein", "Белок, г", f.protein_100, "", "decimal")}
+${inp("p-fat", "Жир, г", f.fat_100, "", "decimal")}${inp("p-carbs", "Углеводы, г", f.carbs_100, "", "decimal")}
+${f.err ? `<div class="err" role="alert">${esc(f.err)}</div>` : ""}
+<button class="btn" data-act="save-product" ${f.busy ? "disabled" : ""}>Сохранить продукт</button></div></div>`;
+}
+async function saveProduct() {
+  const f = S.sheet.f, v = (id) => $("#" + id).value.trim();
+  Object.assign(f, { title: v("p-title"), step_g: v("p-step"), default_g: v("p-default"), kcal_100: v("p-kcal"), protein_100: v("p-protein"), fat_100: v("p-fat"), carbs_100: v("p-carbs") });
+  if (!f.title) { f.err = "Нужно название."; return render(); }
+  f.busy = true; f.err = ""; render();
+  try {
+    const r = await api("product_save", { product: { title: f.title, step_g: f.step_g || 50, default_g: f.default_g || 0, kcal_100: f.kcal_100, protein_100: f.protein_100, fat_100: f.fat_100, carbs_100: f.carbs_100 } });
+    S.init.products = [...products().filter((p) => p.id !== r.product.id), r.product]; ls.set("init", S.init);
+    S.sheet = f.parent; render();
+  } catch (e) { f.busy = false; f.err = e.status === 0 ? "Нет сети: продукт добавляется только при связи." : e.message; render(); }
+}
+
+// ---------- карточка записи ----------
+function entryHtml() {
+  const e = S.sheet.e, list = entriesOf(S.date);
+  const when = e.kind === "illness" ? "" : `${shortDate(ymd(new Date(e.started_at)))}, ${hm(e.started_at)}${e.ended_at ? " — " + hm(e.ended_at) : ""}`;
+  const d = e.data || {}, lines = [];
+  if (e.kind === "meal") {
+    for (const i of d.items || []) lines.push(`${i.title} — ${num(i.grams)} г${i.kcal !== null && i.kcal !== undefined ? `, ${num(i.kcal)} ккал` : ""}`);
+    if (d.kcal !== undefined && d.kcal !== null) lines.push(`Итого: ${num(d.kcal)} ккал${d.protein_g !== undefined ? ` · белок ${num(d.protein_g)} г · жир ${num(d.fat_g)} г · углеводы ${num(d.carbs_g)} г` : ""}`);
+  } else if (e.kind === "workout") {
+    if (d.duration_min) lines.push(`Длительность: ${dur(d.duration_min)}`);
+    if (d.distance_km) lines.push(`Расстояние: ${num(d.distance_km, 1)} км`);
+    if (d.avg_hr) lines.push(`Пульс: средний ${num(d.avg_hr)}${d.max_hr ? `, максимальный ${num(d.max_hr)}` : ""}`);
+    if (d.kcal) lines.push(`Расход: ${num(d.kcal)} ккал`);
+    if (e.source === "garmin") lines.push("Запись из Garmin");
+  } else if (e.kind === "stool") lines.push(BRISTOL[d.bristol] || "");
+  const det = detailOf({ ...e, pending: false }, list);
+  const photos = (e.photos || []).length ? `<div class="big" id="big">${S.sheet.urls ? S.sheet.urls.map((u) => `<img src="${esc(u)}" alt="Фото еды">`).join("") : `<div class="sub">Загружаю фото…</div>`}</div>` : "";
+  const canEdit = !e.pending && e.kind !== "workout";
+  return `<div class="sheet"><div class="in"><div class="top"><h1>${esc(titleOf(e))}</h1><button class="link" data-act="close">Закрыть</button></div>
+<div class="field" style="padding-top:0"><div><span class="badge">${KIND[e.kind]}</span> <span class="sub">${esc(when)}</span></div>
+${lines.filter(Boolean).map((l) => `<div>${esc(l)}</div>`).join("")}
+${e.kind !== "meal" && e.kind !== "workout" && det ? `<div class="sub" style="font-size:14px">${esc(det)}</div>` : e.note ? `<div class="sub" style="font-size:14px">${esc(e.note)}</div>` : ""}
+${e.pending ? `<div class="sub">Запись ждет отправки — уйдет, когда появится сеть.</div>` : ""}${photos}</div>
+${canEdit ? `<button class="btn" data-act="edit">Изменить</button>` : ""}
+${e.kind === "illness" && !e.ended_at && !e.pending ? `<button class="btn ghost" data-act="recovered">Выздоровел сегодня</button>` : ""}
+<button class="btn danger" data-act="hide">Убрать запись</button>
+<div class="note">Убранная запись пропадает из приложения и из расчетов.${e.source === "garmin" ? " Тренировка из Garmin обратно сама не вернется." : ""}</div>
+</div></div>`;
+}
+async function openEntry(id) {
+  const e = entriesOf(S.date).find((x) => String(x.id) === String(id));
+  if (!e) return;
+  S.sheet = { type: "entry", e, urls: null };
+  render();
+  if ((e.photos || []).length) {
+    const sheet = S.sheet, urls = [];
+    for (const p of e.photos) { try { urls.push((await api("photo_url", { path: p })).url); } catch { /* фото не открылось — показываем остальные */ } }
+    if (S.sheet === sheet) { sheet.urls = urls; render(); }
+  }
+}
+function hideEntry() {
+  const e = S.sheet.e;
+  if (!confirm("Убрать запись?")) return;
+  if (String(e.id).startsWith("q:")) {
+    const uid = String(e.id).slice(2), job = S.queue.find((j) => j.op === "save" && j.entry.uid === uid);
+    if (job && (job === inFlight || job.tried)) job.gone = true;                      // уже уходила или уходит: дошлем и сразу уберем на сервере
+    else if (job) S.queue = S.queue.filter((j) => j !== job);                         // еще не уходила: просто не отправляем
+    else if (sentIds.has(uid)) S.queue.push({ op: "hide", id: sentIds.get(uid) });    // уже ушла, а карточка открыта со старого экрана
+    ls.set("queue", S.queue);
+  } else enqueue({ op: "hide", id: e.id });
+  S.sheet = null; render(); flush();
+}
+
+// ---------- вход ----------
+function loginHtml(err) {
+  return `<div class="login"><h1>День</h1><div class="sub" style="font-size:15px">Введите личный код доступа. Он вводится один раз и хранится только на этом телефоне.</div>
+${S.queue.length ? `<div class="sub" style="font-size:14px;padding-top:12px">Неотправленных записей: ${S.queue.length}. Они сохранены на телефоне и уйдут после входа.</div>` : ""}
+<div class="field" style="padding:20px 0 0"><label for="code">Личный код</label><input class="inp" id="code" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text"></div>
+${err ? `<div class="err" style="padding-left:0">${esc(err)}</div>` : ""}
+<button class="btn" data-act="login" style="width:100%;margin-left:0;margin-right:0">Войти</button></div>`;
+}
+
+// ---------- рисование и события ----------
+function render(loginErr) {
+  const y = S.sheet ? null : window.scrollY;
+  const keep = S.sheet && $(".sheet") ? $(".sheet").scrollTop : 0;
+  if (!S.token) { app.innerHTML = loginHtml(loginErr); return; }
+  const base = S.view === "links" ? linksHtml() : dayHtml();
+  const sh = S.sheet;
+  const over = !sh ? "" : sh.type === "form" ? formHtml() : sh.type === "food" ? foodHtml() : sh.type === "product" ? productHtml() : entryHtml();
+  app.innerHTML = base + over;
+  document.body.style.overflow = sh ? "hidden" : "";
+  if (sh && $(".sheet")) $(".sheet").scrollTop = keep; else if (y !== null) window.scrollTo(0, y);
+}
+document.addEventListener("click", async (ev) => {
+  const el = ev.target.closest("[data-act]");
+  if (!el) return;
+  const act = el.dataset.act, v = el.dataset.v, f = S.sheet && S.sheet.f;
+  if (act === "login") {
+    const code = ($("#code").value || "").trim().toLowerCase();
+    if (!/^[0-9a-f]{48}$/.test(code)) return render("Код — 48 знаков: цифры и буквы a–f.");
+    return enter(code, false);
+  }
+  if (act === "sync") return syncNow();
+  if (act === "prev" || act === "next" || act === "today") {
+    S.date = act === "today" ? today() : addDays(S.date, act === "prev" ? -1 : 1);
+    if (S.date > today()) S.date = today();
+    render(); window.scrollTo(0, 0); loadDay(S.date); return;
+  }
+  if (act === "tab") { S.view = v; S.sel = null; render(); window.scrollTo(0, 0); if (v === "links") loadPatterns(); else loadDay(S.date); return; }
+  if (act === "add") return openAdd("stool");
+  if (act === "close") { if (f && f.photos) f.photos.forEach((p) => URL.revokeObjectURL(p.url)); S.sheet = null; return render(); }
+  if (act === "back") { readFood(); f.photos.forEach((p) => URL.revokeObjectURL(p.url)); return openAdd("stool"); }
+  if (act === "kind") { if (f) readForm(); return openAdd(v); }
+  if (act === "entry") return openEntry(el.dataset.id);
+  if (act === "metric") { S.metric = v; S.sel = null; return render(); }
+  if (act === "pick") { S.sel = Number(el.dataset.i); return render(); }
+  if (act === "hide") return hideEntry();
+  if (act === "edit") return openAdd(S.sheet.e.kind, S.sheet.e);
+  if (act === "recovered") { const e = S.sheet.e; enqueue({ op: "save", entry: { id: e.id, kind: "illness", title: e.title, note: e.note, started_at: e.started_at, ended_at: new Date().toISOString(), data: {} } }); S.sheet = null; render(); return flush(); }
+  if (S.sheet && S.sheet.type === "form") {
+    readForm();
+    if (act === "bristol") f.bristol = Number(v);
+    else if (act === "severity") f.severity = Number(v);
+    else if (act === "duration") f.duration = v ? Number(v) : null;
+    else if (act === "ref") f.ref = v ? Number(v) : null;
+    else if (act === "title") { if (v === OTHER) { f.other = true; f.title = ""; } else { f.other = false; f.title = v; if (f.kind === "intake") f.dose = lastDose(v) || f.dose; } }
+    else if (act === "save") return saveForm();
+    f.err = ""; render();
+    if (act === "title" && f.other) { const t = $("#f-title"); if (t) t.focus(); }
+    return;
+  }
+  if (S.sheet && S.sheet.type === "food") {
+    if (f.busy) return;   // идет отправка фото: форму не трогаем
+    readFood();
+    const id = Number(el.dataset.id), pr = products().find((p) => p.id === id);
+    if (act === "meal") f.meal = v;
+    else if (act === "inc") f.grams[id] = (f.grams[id] || 0) + Number(pr.step_g);
+    else if (act === "dec") f.grams[id] = Math.max(0, (f.grams[id] || 0) - Number(pr.step_g));
+    else if (act === "grams") { const s = prompt(`${pr.title}: вес в граммах`, f.grams[id] || ""); if (s !== null) { const n = Number(String(s).replace(",", ".")); if (Number.isFinite(n) && n >= 0 && n <= 3000) f.grams[id] = Math.round(n); } }
+    else if (act === "usual") { f.grams = {}; products().filter((p) => p.active && Number(p.default_g) > 0).forEach((p) => { f.grams[p.id] = Number(p.default_g); }); if (!Object.keys(f.grams).length) toast("Обычный прием не задан: укажите «вес в обычном приеме» у продуктов."); }
+    else if (act === "clear") f.grams = {};
+    else if (act === "yesterday") {
+      const base = ymd(at(f.time)), prev = addDays(base, -1);
+      let day = S.days[prev];
+      if (!day) { try { day = await api("day", { date: prev }); keepDay(day); } catch (e) { return toast(e.status === 0 ? "Нет сети: вчерашний день не загружен." : e.message); } }
+      const src = day.entries.filter((e) => e.kind === "meal" && e.data && e.data.meal === f.meal).pop();
+      if (!src || !(src.data.items || []).length) return toast(`Вчера записи «${MEAL[f.meal]}» с продуктами не было.`);
+      f.grams = {}; for (const it of src.data.items) if (products().some((p) => p.id === it.product_id)) f.grams[it.product_id] = it.grams;
+    }
+    else if (act === "unphoto") { URL.revokeObjectURL(f.photos[Number(el.dataset.i)].url); f.photos.splice(Number(el.dataset.i), 1); }
+    else if (act === "unkeep") f.kept.splice(Number(el.dataset.i), 1);
+    else if (act === "product") { S.sheet = { type: "product", f: { parent: S.sheet, title: "", step_g: "50", default_g: "", kcal_100: "", protein_100: "", fat_100: "", carbs_100: "", err: "", busy: false } }; return render(); }
+    else if (act === "save-food") return saveFood();
+    f.err = ""; return render();
+  }
+  if (act === "back-food") { S.sheet = S.sheet.f.parent; return render(); }
+  if (act === "save-product") return saveProduct();
+});
+document.addEventListener("change", async (ev) => {
+  if (ev.target.id !== "f-photo" || !S.sheet || S.sheet.type !== "food") return;
+  const file = ev.target.files && ev.target.files[0], f = S.sheet.f;
+  if (!file) return;
+  readFood();
+  try { const blob = await shrink(file); f.photos.push({ blob, url: URL.createObjectURL(blob) }); f.err = ""; } catch { f.err = "Фото не прочиталось. Попробуйте другое."; }
+  render();
+});
+document.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && ev.target.id === "code") $("[data-act=login]").click(); });
+window.addEventListener("online", () => { S.offline = false; flush(); });
+let lastLoad = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible" || !S.token || Date.now() - lastLoad < 60000) return;
+  lastLoad = Date.now();
+  if (!S.sheet) { if (S.date === addDays(today(), -1) && !S.days[today()]) S.date = today(); loadInit(); if (S.view === "links") loadPatterns(); if (S.date !== today()) loadDay(S.date); } else flush();
+});
+
+// код из ссылки входа: #t=<48 hex> — сразу убираем из адреса
+function takeHash() {
+  const m = /^#t=([0-9a-f]{48})$/i.exec(location.hash);
+  if (!m) return "";
+  history.replaceState(null, "", location.pathname + location.search);
+  return m[1].toLowerCase();
+}
+window.addEventListener("hashchange", () => { const code = takeHash(); if (code) { lastLoad = Date.now(); enter(code, true); } });
+(function start() {
+  const code = takeHash();
+  render();
+  if (code) { lastLoad = Date.now(); enter(code, true); }
+  else if (S.token) { lastLoad = Date.now(); loadInit(); }
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+</body>
+</html>
