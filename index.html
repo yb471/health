@@ -32,6 +32,13 @@ h1,h2{margin:0}
 .center{text-align:center}
 .banner{margin:8px 16px 0;padding:8px 12px;border-radius:10px;background:var(--warn-bg);color:var(--warn);font-size:13px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px 0}
+.grid.one{grid-template-columns:1fr}
+.mh,.mi{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.mi{font-size:13px;line-height:18px;color:var(--muted)}
+.mh span:first-child,.mi span:first-child{min-width:0;overflow-wrap:anywhere}
+.mh .n,.mi .n{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mh .n{font-size:15px;font-weight:600}
+.mnote{padding:8px 16px 0}
 .card{background:var(--card);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .card .lab{font-size:12px;color:var(--muted)}
 .card .val{font-size:26px;font-weight:600;line-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -432,20 +439,24 @@ async function syncNow() {
   } catch (e) { if (e.status !== 401) toast(e.status === 503 ? "Garmin не ответил вовремя. Попробуйте позже." : e.status ? e.message : "Нет сети. Обновить не получилось."); }
   S.syncing = false; refresh(); swApply();
 }
-function dayHtml() {
-  const day = S.days[S.date], list = entriesOf(S.date), isToday = S.date >= today();
-  const waiting = S.queue.length;
+// верх с датой и плашка «нет сети / ждут отправки» — общие для «Дня» и «Еды»
+function dateTopHtml() {
+  const isToday = S.date >= today(), waiting = S.queue.length;
   const banner = S.offline || waiting ? `<div class="banner" role="status">${S.offline ? "Нет сети. " : ""}${waiting ? `Ждут отправки: ${waiting}. Уйдут сами, когда появится сеть.` : "Показаны сохраненные данные."}</div>` : "";
+  return `<div class="top"><button class="round" data-act="prev" aria-label="Предыдущий день">${ICON.prev}</button>
+<h1><button class="link" data-act="today" style="color:inherit;font-size:18px;font-weight:600">${esc(dayTitle(S.date))}</button></h1>
+<button class="round" data-act="next" aria-label="Следующий день" ${isToday ? "disabled" : ""}>${ICON.next}</button></div>
+<div class="sub center">${S.date === today() ? "Сегодня" : S.date === addDays(today(), -1) ? "Вчера" : "Нажмите на дату, чтобы вернуться к сегодня"}</div>
+${banner}`;
+}
+function dayHtml() {
+  const day = S.days[S.date], list = entriesOf(S.date);
   const rows = list.length ? list.map((e) => `<button class="row" data-act="entry" data-id="${esc(e.id)}">
 <div class="t">${new Date(e.started_at).getTime() < at(S.date + "T00:00").getTime() ? "…" : hm(e.started_at)}</div>
 <div class="b"><div class="h"><span class="badge">${KIND[e.kind] || ""}</span><span class="ti">${esc(titleOf(e))}</span></div>
 <div class="d">${esc(detailOf(e, list))}</div></div></button>`).join("") : `<div class="empty">${day ? "Записей за этот день нет." : "Загружаю…"}</div>`;
   return `<div class="wrap">
-<div class="top"><button class="round" data-act="prev" aria-label="Предыдущий день">${ICON.prev}</button>
-<h1><button class="link" data-act="today" style="color:inherit;font-size:18px;font-weight:600">${esc(dayTitle(S.date))}</button></h1>
-<button class="round" data-act="next" aria-label="Следующий день" ${isToday ? "disabled" : ""}>${ICON.next}</button></div>
-<div class="sub center">${S.date === today() ? "Сегодня" : S.date === addDays(today(), -1) ? "Вчера" : "Нажмите на дату, чтобы вернуться к сегодня"}</div>
-${banner}${cardsHtml(day || { date: S.date })}
+${dateTopHtml()}${cardsHtml(day || { date: S.date })}
 ${syncHtml()}
 <div class="sect"><h2>Лента дня</h2><button class="link" data-act="add">Добавить запись</button></div>
 <div class="list">${rows}</div>
@@ -454,8 +465,59 @@ ${syncHtml()}
 function navHtml() {
   return `<nav><div class="in"><button class="tab" data-act="tab" data-v="day" ${S.view === "day" ? 'aria-current="page"' : ""}>День</button>
 <button class="tab" data-act="tab" data-v="metrics" ${S.view === "metrics" ? 'aria-current="page"' : ""}>Показатели</button>
+<button class="tab" data-act="tab" data-v="meals" ${S.view === "meals" ? 'aria-current="page"' : ""}>Еда</button>
 <button class="tab" data-act="tab" data-v="links" ${S.view === "links" ? 'aria-current="page"' : ""}>Связи</button>
 <button class="fab" data-act="add" aria-label="Добавить запись">${ICON.plus}</button></div></nav>`;
+}
+
+// ---------- экран «Еда» ----------
+// Еда за день: сверху итог калорий и состава, ниже приемы по времени с продуктами, граммами и калориями. Считается на
+// странице из записей дня. У позиции берется состав, записанный с ней, иначе — по шаблонному продукту; позиция без
+// состава в итог не входит, и об этом сказано прямо: неполный итог не выдается за полный
+const numOr = (x) => x === null || x === undefined || x === "" || !Number.isFinite(Number(x)) ? null : Number(x);
+function itemNut(i, byId) {
+  if (numOr(i.kcal) !== null) return { kcal: numOr(i.kcal), p: numOr(i.protein_g), f: numOr(i.fat_g), c: numOr(i.carbs_g) };
+  const pr = byId.get(Number(i.product_id)), g = numOr(i.grams);
+  if (!pr || numOr(pr.kcal_100) === null || !(g > 0)) return null;
+  const k = g / 100, part = (x) => numOr(x) === null ? null : numOr(x) * k;
+  return { kcal: k * numOr(pr.kcal_100), p: part(pr.protein_100), f: part(pr.fat_100), c: part(pr.carbs_100) };
+}
+// Состав приема: итог, записанный с самим приемом (его пишет приложение, когда состав известен у всех позиций, и чат —
+// в том числе без позиций), иначе сумма позиций с составом. full — в итог вошло все, что в приеме съедено.
+function mealNut(e, byId) {
+  const d = e.data || {}, items = Array.isArray(d.items) ? d.items : [];
+  const parts = items.map((i) => itemNut(i, byId)), known = parts.filter(Boolean);
+  if (numOr(d.kcal) !== null) return { items, parts, kcal: numOr(d.kcal), p: numOr(d.protein_g), f: numOr(d.fat_g), c: numOr(d.carbs_g), full: true };
+  const sum = (k) => known.some((n) => n[k] === null) ? null : known.reduce((a, n) => a + n[k], 0);
+  return { items, parts, kcal: known.length ? sum("kcal") : null, p: sum("p"), f: sum("f"), c: sum("c"), full: items.length > 0 && known.length === items.length };
+}
+function mealsHtml() {
+  const day = S.days[S.date], list = entriesOf(S.date).filter((e) => e.kind === "meal");
+  const byId = new Map(products().map((p) => [Number(p.id), p])), tot = { kcal: 0, p: 0, f: 0, c: 0, n: 0, miss: false, part: false };
+  const rows = list.map((e) => {
+    const m = mealNut(e, byId);
+    if (!m.full) tot.miss = true;
+    if (m.kcal !== null) {
+      tot.kcal += m.kcal; tot.n++;
+      // белок, жир и углеводы показываем, только когда они известны у всего посчитанного
+      if (m.p === null || m.f === null || m.c === null) tot.part = true; else { tot.p += m.p; tot.f += m.f; tot.c += m.c; }
+    }
+    const lines = m.items.map((i, k) => `<div class="mi"><span>${esc(i.title)}${numOr(i.grams) > 0 ? ` — ${num(i.grams)} г` : ""}</span><span class="n">${m.parts[k] ? num(m.parts[k].kcal) : "—"}</span></div>`).join("");
+    const none = !m.items.length ? `<div class="d">${(e.photos || []).length ? "Только фото, состав не записан" : "Состав не записан"}</div>` : "";
+    return `<button class="row" data-act="entry" data-id="${esc(e.id)}">
+<div class="t">${new Date(e.started_at).getTime() < at(S.date + "T00:00").getTime() ? "…" : hm(e.started_at)}</div>
+<div class="b"><div class="mh"><span class="ti">${esc(e.title || MEAL[e.data && e.data.meal] || KIND.meal)}</span><span class="n">${m.kcal !== null ? `${m.full ? "" : "от "}${num(m.kcal)} ккал` : "—"}</span></div>${lines}${none}${e.pending ? `<div class="d">ждет отправки</div>` : ""}</div></button>`;
+  }).join("");
+  // итог — только по загруженному дню: по одной очереди без сети он выглядел бы как весь день
+  const sum = !list.length || !day ? "" : `<div class="grid one"><div class="card"><div class="lab">Съедено за день</div>
+<div class="val">${tot.n ? num(tot.kcal) : "—"}${tot.n ? " <small>ккал</small>" : ""}</div>
+<div class="lab">${!tot.n ? "состав продуктов не задан" : tot.part ? "белок, жир и углеводы заданы не у всех продуктов" : `белок ${num(tot.p)} г · жир ${num(tot.f)} г · углеводы ${num(tot.c)} г`}</div></div></div>
+${tot.miss ? `<div class="sub mnote">${tot.n ? "Итог неполный: еда без состава в него не вошла — она отмечена прочерком." : "Калории появятся, когда у продуктов будет состав."}</div>` : ""}`;
+  return `<div class="wrap">
+${dateTopHtml()}${sum}
+<div class="sect"><h2>Приемы пищи</h2><button class="link" data-act="add-food">Добавить еду</button></div>
+<div class="list">${rows || `<div class="empty">${day ? "Еды за этот день не записано." : "Загружаю…"}</div>`}</div>
+</div>${navHtml()}`;
 }
 
 // ---------- экран «Связи» ----------
@@ -820,8 +882,8 @@ function saveForm() {
 
 // ---------- еда ----------
 function mealByHour(h) { return h < 11 ? "breakfast" : h < 16 ? "lunch" : h < 21 ? "dinner" : "snack"; }
-function openFood(edit) {
-  const f = { edit: edit || null, meal: mealByHour(Number(wall(new Date()).hour)), grams: {}, time: defaultTime(), note: "", photos: [], kept: [], err: "", busy: false };
+function openFood(edit, direct) {
+  const f = { edit: edit || null, direct: !!direct, meal: mealByHour(Number(wall(new Date()).hour)), grams: {}, time: defaultTime(), note: "", photos: [], kept: [], err: "", busy: false };
   if (edit) {
     const d = edit.data || {};
     f.meal = d.meal || f.meal; f.time = localInput(new Date(edit.started_at)); f.note = edit.note || ""; f.kept = (edit.photos || []).slice();
@@ -859,7 +921,7 @@ function foodHtml() {
     : `<div class="sub">Калории не считаю: состав задан не у всех выбранных продуктов.</div>`;
   const ph = [...f.kept.map((p, i) => `<div class="ph"><div class="sub" style="padding:26px 4px;text-align:center;font-size:11px">фото ${i + 1}</div><button class="x" data-act="unkeep" data-i="${i}" aria-label="Убрать фото">×</button></div>`),
     ...f.photos.map((p, i) => `<div class="ph"><img src="${p.url}" alt="Фото ${i + 1}"><button class="x" data-act="unphoto" data-i="${i}" aria-label="Убрать фото">×</button></div>`)].join("");
-  return `<div class="sheet"><div class="in"><div class="top"><h1>${f.edit ? "Правка еды" : "Еда"}</h1><button class="link" data-act="${f.edit ? "close" : "back"}">${f.edit ? "Закрыть" : "Назад"}</button></div>
+  return `<div class="sheet"><div class="in"><div class="top"><h1>${f.edit ? "Правка еды" : "Еда"}</h1><button class="link" data-act="${f.edit || f.direct ? "close" : "back"}">${f.edit || f.direct ? "Закрыть" : "Назад"}</button></div>
 <div class="chips">${meals}</div>
 <div class="sect" style="padding-bottom:6px"><h2>Заполнить одним нажатием</h2></div>
 <div class="chips"><button class="chip" data-act="usual">Обычный прием</button><button class="chip" data-act="yesterday">Как вчера</button><button class="chip" data-act="clear">Очистить</button></div>
@@ -928,7 +990,7 @@ async function saveFood() {
   const show = { ...e, title: MEAL[f.meal], data: { meal: f.meal, items: [...items.filter((i) => byId.has(i.product_id)).map((i) => ({ ...i, title: byId.get(i.product_id).title })), ...extra], ...(tot.any && tot.known && !extra.length ? { kcal: Math.round(tot.kcal) } : {}) } };
   enqueue({ op: "save", entry: e, show });
   f.photos.forEach((p) => URL.revokeObjectURL(p.url));
-  S.date = ymd(new Date(e.started_at)); S.sheet = null; S.view = "day";
+  S.date = ymd(new Date(e.started_at)); S.sheet = null; S.view = S.view === "meals" ? "meals" : "day";   // еду добавили из «Еды» — там и остаемся
   render(); flush();
 }
 function productHtml() {
@@ -1023,7 +1085,7 @@ function render(loginErr) {
   const y = S.sheet ? null : window.scrollY;
   const keep = S.sheet && $(".sheet") ? $(".sheet").scrollTop : 0;
   if (!S.token) { app.innerHTML = loginHtml(loginErr); return; }
-  const base = S.view === "links" ? linksHtml() : S.view === "metrics" ? metricsHtml() : dayHtml();
+  const base = S.view === "links" ? linksHtml() : S.view === "metrics" ? metricsHtml() : S.view === "meals" ? mealsHtml() : dayHtml();
   const sh = S.sheet;
   const over = !sh ? "" : sh.type === "form" ? formHtml() : sh.type === "food" ? foodHtml() : sh.type === "product" ? productHtml() : entryHtml();
   app.innerHTML = base + over;
@@ -1049,6 +1111,7 @@ document.addEventListener("click", async (ev) => {
   if (act === "tab") { S.view = v; S.sel = null; render(); window.scrollTo(0, 0); if (v === "links") loadPatterns(); else if (v === "metrics") openMetrics(); else loadDay(S.date); return; }
   if (act === "period") { if (!PERIOD[v]) return; S.period = v; ls.set("period", v); S.mxErr = false; S.mxFail = false; render(); if (v === "all" || !validMx(S.mx)) openMetrics(); return; }
   if (act === "add") return openAdd("stool");
+  if (act === "add-food") return openFood(null, true);   // с вкладки «Еда»: лист еды сразу, без выбора вида записи
   if (act === "close") { if (f && f.photos) f.photos.forEach((p) => URL.revokeObjectURL(p.url)); S.sheet = null; return render(); }
   if (act === "back") { readFood(); f.photos.forEach((p) => URL.revokeObjectURL(p.url)); return openAdd("stool"); }
   if (act === "kind") { if (f) readForm(); return openAdd(v); }
@@ -1142,6 +1205,7 @@ async function ptrRefresh() {
     lastLoad = Date.now();
     if (S.token && S.view === "metrics") await Promise.all(S.period === "all" ? [loadMetrics(), loadMetrics(true)] : [loadMetrics()]);
     else if (S.token && S.view === "links") await loadPatterns();
+    else if (S.token && S.view === "meals") await loadInit();   // состав продуктов мог измениться из чата
   } finally {
     setTimeout(() => { ptrDraw(0, true); setTimeout(() => { ptrEl.classList.remove("spin"); ptr.busy = false; swApply(); }, 350); }, 500);
   }
