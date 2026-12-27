@@ -93,6 +93,8 @@ textarea.inp{min-height:72px;resize:vertical}
 .photos .x{position:absolute;top:0;right:0;width:28px;height:28px;border:none;border-radius:0 0 0 10px;background:rgba(0,0,0,.55);color:#fff;font-size:16px;line-height:1}
 .big img{width:100%;border-radius:12px;display:block;margin-top:8px}
 .toast{position:fixed;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));max-width:448px;margin:0 auto;background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:12px;font-size:14px;z-index:30}
+.ptr{position:fixed;left:0;right:0;top:0;z-index:8;display:flex;justify-content:center;pointer-events:none}
+.ptr span{background:var(--card);color:var(--ink);border:1px solid var(--grid);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.14)}
 .box{margin:14px 16px 0;background:var(--card);border-radius:14px;padding:12px}
 .chart{display:flex}
 .ticks{position:relative;width:68px;height:140px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
@@ -1099,6 +1101,70 @@ document.addEventListener("visibilitychange", () => {
   lastLoad = Date.now();
   if (!S.sheet) { if (S.date === addDays(today(), -1) && !S.days[today()]) S.date = today(); loadInit(); if (S.view === "links") loadPatterns(); if (S.view === "metrics") openMetrics(); if (S.date !== today()) loadDay(S.date); } else flush();
 });
+
+// ---------- потянуть вниз — обновить ----------
+// страница в самом верху, лист закрыт: палец тянет вниз, плашка едет за ним; отпустили дальше порога — то же, что кнопка
+// «Обновить» (сбор Garmin и открытый день), а на «Показателях» и «Связях» еще и их данные заново.
+// Вверх или вбок — обычная прокрутка и выбор точки на графике, жест не начинается
+const PULL = 64, PULL_MAX = 96, PULL_REST = 50;   // путь плашки: порог, предел, место на время обновления; палец идет вдвое дальше
+let pull = null, pullBusy = false;
+function ptrShow(d, text, ease) {
+  let el = $(".ptr");
+  if (!el) { el = document.createElement("div"); el.className = "ptr"; el.innerHTML = '<span role="status"></span>'; document.body.appendChild(el); }
+  el.style.transition = ease ? "transform .18s ease-out" : "none";
+  el.style.transform = `translateY(calc(env(safe-area-inset-top, 0px) + ${Math.round(d)}px - 100%))`;
+  el.style.opacity = String(Math.min(1, d / 24));
+  if (el.firstChild.textContent !== text) el.firstChild.textContent = text;
+}
+function ptrHide() { const el = $(".ptr"); if (el) el.remove(); }
+async function pullRefresh() {
+  if (pullBusy) return;
+  pullBusy = true; ptrShow(PULL_REST, "Обновляю…", true);
+  try {
+    await syncNow();
+    lastLoad = Date.now();
+    if (S.token && S.view === "metrics") await Promise.all(S.period === "all" ? [loadMetrics(), loadMetrics(true)] : [loadMetrics()]);
+    else if (S.token && S.view === "links") await loadPatterns();
+  } finally { pullBusy = false; ptrHide(); }
+}
+// обработчики висят на том узле, которого коснулся палец: если страница перерисуется посреди жеста, узел из нее
+// выпадет, и до document касания уже не дойдут
+function pullEnd(go) {
+  const p = pull; pull = null;
+  if (!p) return;
+  p.t.removeEventListener("touchmove", pullMove); p.t.removeEventListener("touchend", pullUp); p.t.removeEventListener("touchcancel", pullCancel);
+  if (!p.on) return;
+  if (go && p.d >= PULL && S.token && !S.sheet && !S.syncing) pullRefresh(); else ptrHide();
+}
+function pullMove(ev) {
+  if (!pull) return;
+  if (ev.touches.length !== 1 || !S.token || S.sheet) return pullEnd(false);
+  const t = ev.touches[0], dx = t.clientX - pull.x, dy = t.clientY - pull.y;
+  if (!pull.on) {
+    if (window.scrollY > 0 || S.syncing) return pullEnd(false);
+    // первые 10 точек ничего не решаем: дрожание пальца при касании — не жест и не отказ от него
+    const far = Math.max(Math.abs(dx), Math.abs(dy)) >= 10, down = dy > 0 && Math.abs(dx) <= dy;
+    if (far && !down) return pullEnd(false);   // вверх или вбок — обычная прокрутка и графики
+    if (down && dy >= 2 && ev.cancelable) ev.preventDefault();   // идет вниз — страницу придерживаем
+    if (!far) return;
+    pull.on = true; mxTouch = null; mxClear();   // началось на графике — точку не выбираем
+  }
+  if (ev.cancelable) ev.preventDefault();   // страница не едет и браузер не обновляет ее сам
+  else if (window.scrollY > 0) return pullEnd(false);   // браузер уже листает сам — не мешаем
+  pull.d = Math.max(0, Math.min(PULL_MAX, dy * 0.5));
+  ptrShow(pull.d, pull.d >= PULL ? "Отпустите, чтобы обновить" : "Потяните, чтобы обновить");
+}
+function pullUp() { pullEnd(true); }
+function pullCancel() { pullEnd(false); }
+document.addEventListener("touchstart", (ev) => {
+  pullEnd(false);   // второй палец или потерянный конец прежнего касания — жест отменен
+  if (ev.touches.length !== 1 || !S.token || S.sheet || S.syncing || pullBusy || window.scrollY > 0) return;
+  const t = ev.target;
+  pull = { x: ev.touches[0].clientX, y: ev.touches[0].clientY, on: false, d: 0, t };
+  t.addEventListener("touchmove", pullMove, { passive: false }); t.addEventListener("touchend", pullUp); t.addEventListener("touchcancel", pullCancel);
+}, { passive: true });
+// пустой обработчик: браузер заранее знает, что движение пальца может быть остановлено страницей
+document.addEventListener("touchmove", () => {}, { passive: false });
 
 // код из ссылки входа: #t=<48 hex> — сразу убираем из адреса
 function takeHash() {
