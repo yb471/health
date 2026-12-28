@@ -14,9 +14,9 @@
 <title>День</title>
 <style>
 :root{--bg:#f6f6f4;--card:#ffffff;--ink:#191919;--muted:#666666;--line:#efefec;--chip:#c9c9c4;--accent:#1a5fb4;--on-accent:#ffffff;
---badge:#eeeeea;--badge-ink:#4a4a4a;--series:#257de0;--neg:#ec4647;--grid:#e7e7e7;--axis:#c2c2c2;--lane:#fafaf8;--sel:#efefec;--band:.075;--warn:#8a5a00;--warn-bg:#fdf3d8;--err:#b3261e}
+--badge:#eeeeea;--badge-ink:#4a4a4a;--series:#257de0;--neg:#ec4647;--grid:#e7e7e7;--axis:#c2c2c2;--sel:#efefec;--band:.075;--warn:#8a5a00;--warn-bg:#fdf3d8;--err:#b3261e}
 @media (prefers-color-scheme: dark){:root{--bg:#111315;--card:#1c1f22;--ink:#f0f0ee;--muted:#a0a4a8;--line:#2a2e32;--chip:#3f444a;--accent:#6aaaf2;--on-accent:#0b1520;
---badge:#2a2e32;--badge-ink:#c9cdd1;--series:#4f9bf0;--neg:#f06a6b;--grid:#2a2e32;--axis:#4a4f55;--lane:#171a1c;--sel:#262a2f;--band:.14;--warn:#f1c76a;--warn-bg:#33290f;--err:#ff8a80}}
+--badge:#2a2e32;--badge-ink:#c9cdd1;--series:#4f9bf0;--neg:#f06a6b;--grid:#2a2e32;--axis:#4a4f55;--sel:#262a2f;--band:.14;--warn:#f1c76a;--warn-bg:#33290f;--err:#ff8a80}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,system-ui,sans-serif;font-size:15px;line-height:1.35}
 body{min-height:100vh;min-height:100dvh;overscroll-behavior-y:none}
@@ -111,27 +111,17 @@ textarea.inp{min-height:72px;resize:vertical}
 @keyframes ptrspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion: reduce){.ptr.spin svg{animation:none}}
 .box{margin:14px 16px 0;background:var(--card);border-radius:14px;padding:12px}
-.chart{display:flex}
-.ticks{position:relative;width:68px;height:140px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
-.ticks div{position:absolute;right:8px}
-.plot{position:relative;flex:1;height:140px;min-width:0}
-.plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.plot .hit{position:absolute;inset:0;display:flex}
-.plot .hit button{flex:1;min-width:0;height:140px;padding:0;border:none;background:transparent}
-.xl{position:relative;margin-left:68px;height:20px;font-size:11px;color:var(--muted)}
-.xl span{position:absolute;top:4px;white-space:nowrap}
-.lane{display:flex;align-items:center;height:18px;margin-top:2px}
-.lane .ln{width:68px;font-size:11px;color:var(--badge-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none;padding-right:4px}
-.lane .lt{position:relative;flex:1;height:18px;background:var(--lane)}
-.lane .lt i{position:absolute;top:5px;height:8px;border-radius:4px}
 .fx{display:flex;align-items:center;gap:8px;min-height:36px}
 .fx .nm{flex:1;min-width:0}
 .fx .nm div:first-child{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fx .nm div:last-child{font-size:11px;color:var(--muted)}
-.fx .bar{position:relative;width:110px;height:14px;flex:none}
+.fx .bar{position:relative;width:92px;height:14px;flex:none}
 .fx .bar b{position:absolute;top:0;height:14px}
 .fx .bar u{position:absolute;left:50%;top:-3px;width:1px;height:20px;background:var(--axis)}
 .fx .v{width:52px;text-align:right;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;flex:none}
+.fx.dim .bar b{opacity:.35}.fx.dim .v{color:var(--muted);font-weight:500}
+.lq h2{font-size:16px;font-weight:600}.lq>.sub{font-size:12px;line-height:17px;padding-top:2px}
+.lm{padding-top:12px;display:flex;flex-direction:column;gap:6px}.lm .lt{font-size:13px;font-weight:600}.lm>.sub{font-size:12px;margin-top:-4px}
 .lg{display:flex;flex-wrap:wrap;gap:4px 12px;padding:10px 16px 8px;font-size:12px;color:var(--muted);align-items:center}
 .lg i{display:inline-block;vertical-align:middle;margin-right:5px}
 .mx{margin:0 16px;background:var(--card);border-radius:14px;padding:2px 14px 6px}
@@ -217,20 +207,13 @@ const BRISTOL = ["", "Тип 1 — отдельные твердые комоч�
 // стартовые подсказки, пока своих записей мало; свои частые названия идут первыми
 const STARTER = { event: ["Сауна", "Ссора", "Поездка", "Массаж"], symptom: ["Жар", "Сердцебиение", "Вздутие", "Головная боль"], illness: ["Простуда", "Грипп", "Отравление"],
   procedure: ["Массаж", "Физиотерапия"], intake: [] };
-const METRIC = {
-  hrv: { chip: "HRV", label: "HRV", unit: "мс", long: "мс", dec: 0, f: (v) => v, night: true },
-  resting_hr: { chip: "Пульс", label: "Пульс покоя", unit: "уд/мин", long: "ударов в минуту", dec: 0, f: (v) => v, night: true },
-  sleep_min: { chip: "Сон", label: "Сон", unit: "ч", long: "часов", dec: 1, f: (v) => v / 60, night: true },
-  stress_avg: { chip: "Стресс", label: "Стресс", unit: "", long: "баллов", dec: 0, f: (v) => v, night: false },
-  steps: { chip: "Шаги", label: "Шаги", unit: "тыс.", long: "тысяч шагов", dec: 1, f: (v) => v / 1000, night: false },
-};
 const OTHER = "~other~";
-const LANE_COLORS = ["#257de0", "#f47230", "#00b894", "#6a4ce2", "#ec4647"];
+ls.del("pat");   // кэш прежних «Связей» (до 28.12.2026) — больше не нужен
 
 const S = {
   token: ls.get("token", ""), view: "day", date: today(), sheet: null,
-  init: ls.get("init", null), days: ls.get("days", {}), queue: ls.get("queue", []), pat: ls.get("pat", null),
-  metric: "hrv", sel: null, offline: false, busy: false, syncing: false, toastT: 0,
+  init: ls.get("init", null), days: ls.get("days", {}), queue: ls.get("queue", []), links: ls.get("links", null),
+  offline: false, busy: false, syncing: false, toastT: 0,
   mx: ls.get("mx", null), mxAt: 0, mxAll: null, mxAllAt: 0, mxFail: false, mxErr: false, mxDirty: false, period: ls.get("period", "3m"),
 };
 
@@ -251,7 +234,7 @@ async function api(action, body, quiet, code) {
   return data;
 }
 // код отозван: с телефона уходят код и кэш, а записи, которые еще не отправлены, остаются и уйдут после нового входа
-function signOut() { const q = S.queue; S.token = ""; ls.wipe(); ls.set("queue", q); S.init = null; S.days = {}; S.pat = null; S.mx = null; S.mxAll = null; S.view = "day"; S.sheet = null; render(); }
+function signOut() { const q = S.queue; S.token = ""; ls.wipe(); ls.set("queue", q); S.init = null; S.days = {}; S.links = null; S.mx = null; S.mxAll = null; S.view = "day"; S.sheet = null; render(); }
 function applyInit(r) { S.init = { today: r.today, products: r.products, recent: r.recent, sync: r.sync }; ls.set("init", S.init); keepDay(r.day); }
 // вход по коду или по ссылке: код сохраняется только после того, как сервер его принял
 async function enter(code, viaLink) {
@@ -294,8 +277,8 @@ async function loadDay(date) {
   try { keepDay(await api("day", { date })); } catch (e) { if (e.status && e.status !== 401) toast(e.message); }
   if (S.date === date) refresh();
 }
-async function loadPatterns() {
-  try { S.pat = await api("patterns", { days: 30 }); ls.set("pat", S.pat); } catch (e) { if (e.status && e.status !== 401) toast(e.message); }
+async function loadLinks() {
+  try { S.links = await api("links"); ls.set("links", S.links); } catch (e) { if (e.status && e.status !== 401) toast(e.message); }
   if (S.view === "links") refresh();
 }
 
@@ -521,76 +504,52 @@ ${dateTopHtml()}${sum}
 }
 
 // ---------- экран «Связи» ----------
+// Четыре вопроса, заданные заранее (его «Давай» 28.12.2026), а не перебор всего подряд. Расчет — в функции (linksOf):
+// каждая ночь берется как отклонение от «обычного» за 28 дней до нее, группа сравнивается с днями сравнения. Страница только рисует.
+const LQ = {
+  workout: { t: "Тренировка днем", s: "Ночь после тренировки против ночей после дней без нее. Ходьба, йога, пилатес и дыхательные упражнения тренировкой не считаются.", ref: ["день без тренировки", "дня без тренировки", "дней без тренировки"], w: ["день", "дня", "дней"],
+    g: { short: "До часа", long: "Час и больше" } },
+  bed: { t: "Отбой раньше или позже обычного", s: "Та же ночь. Обычный отбой — середина ваших отбоев за 28 ночей до нее.", ref: ["ночь с отбоем как обычно, ±30 мин", "ночи с отбоем как обычно, ±30 мин", "ночей с отбоем как обычно, ±30 мин"], w: ["ночь", "ночи", "ночей"],
+    g: { early: "Раньше на 30+ мин", late: "Позже на 30–90 мин", vlate: "Позже на 90+ мин" } },
+  steps: { t: "Шаги за день", s: "Сон следующей ночью. Мало — меньше 70 % ваших обычных шагов за 28 дней до этого, много — больше 130 %.", ref: ["день с шагами как обычно", "дня с шагами как обычно", "дней с шагами как обычно"], w: ["день", "дня", "дней"],
+    g: { low: "Мало шагов", high: "Много шагов" } },
+  illness: { t: "Болезнь", s: "Против вашего обычного уровня за 4 недели до болезни.", w: ["случай", "случая", "случаев"],
+    g: { before: "3 дня до начала", during: "Во время болезни", after: "7 дней после" } },
+};
+// floor — разница, при которой полоса занимает всю ширину, если больших нет: мелкая разница не должна выглядеть крупной
+const LM = { hrv: { t: "HRV, мс", dec: 1, floor: 5 }, resting_hr: { t: "Пульс покоя, уд/мин", dec: 1, floor: 3 }, sleep_min: { t: "Сон, мин", dec: 0, floor: 30 } };
+const monthYear = (s) => `${MON[Number(s.slice(5, 7)) - 1]} ${s.slice(0, 4)}`;
 function linksHtml() {
-  const p = S.pat, def = METRIC[S.metric];
-  const chips = Object.keys(METRIC).map((k) => `<button class="chip" data-act="metric" data-v="${k}" aria-pressed="${k === S.metric}">${METRIC[k].chip}</button>`).join("");
-  if (!p) return `<div class="wrap"><div class="top"><h1 style="text-align:left;font-size:20px">Связи</h1></div><div class="empty">Загружаю…</div></div>${navHtml()}`;
-  const days = p.days, n = days.length, vals = days.map((d) => d[S.metric] === null || d[S.metric] === undefined ? null : def.f(Number(d[S.metric])));
-  const have = vals.filter((v) => v !== null);
-  let body;
-  if (have.length < 2) {
-    body = `<div class="box"><div class="sub">За последние ${n} дней данных по этому показателю почти нет — график появится, когда наберется хотя бы два дня.</div></div>`;
-  } else {
-    let lo = Math.floor(Math.min(...have)), hi = Math.ceil(Math.max(...have));
-    if (hi === lo) hi = lo + 2;
-    if ((hi - lo) % 2) hi += 1;   // середина оси — целое число
-    const X = (i) => (i + 0.5) / n * 100, Y = (v) => 130 - (v - lo) / (hi - lo) * 120;
-    let sel = S.sel === null || S.sel >= n ? n - 1 : S.sel;
-    if (vals[sel] === null && S.sel === null) { for (let i = n - 1; i >= 0; i--) if (vals[i] !== null) { sel = i; break; } }
-    // линия рвется на днях без данных; одиночная точка между пропусками рисуется кружком
-    const segs = []; let cur = [];
-    vals.forEach((v, i) => { if (v === null) { if (cur.length) segs.push(cur); cur = []; } else cur.push([X(i), Y(v)]); });
-    if (cur.length) segs.push(cur);
-    const lines = segs.map((s) => s.length > 1 ? `<polyline points="${s.map((q) => q[0].toFixed(2) + "," + q[1].toFixed(1)).join(" ")}" fill="none" stroke="var(--series)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : "").join("");
-    const dots = segs.filter((s) => s.length === 1).map((s) => `<div style="position:absolute;width:6px;height:6px;border-radius:3px;background:var(--series);left:calc(${s[0][0]}% - 3px);top:${s[0][1] - 3}px"></div>`).join("");
-    const selDate = days[sel].m_date, selVal = vals[sel];
-    const names = (date) => p.groups.filter((g) => g.dates.includes(date)).map((g) => g.name);
-    const same = names(selDate), before = def.night ? names(addDays(selDate, -1)) : [];
-    const evLine = [same.length ? "В этот день: " + same.join(", ") : "", before.length ? "Накануне: " + before.join(", ") : ""].filter(Boolean).join(" · ") || "Событий не записано";
-    const avg = have.reduce((a, b) => a + b, 0) / have.length;
-    const ticks = [hi, (lo + hi) / 2, lo].map((v, i) => `<div style="top:${[3, 63, 123][i]}px">${num(v, Number.isInteger(v) ? 0 : 1)}</div>`).join("");
-    const xl = [0, Math.round((n - 1) / 3), Math.round((n - 1) * 2 / 3), n - 1].map((i, j) => `<span style="${j === 3 ? "right:0" : j === 0 ? "left:0" : `left:${X(i)}%;transform:translateX(-50%)`}">${shortDate(days[i].m_date)}</span>`).join("");
-    // дорожки событий: до пяти групп, сначала те, что стоят в списке «что сдвигает», затем самые частые
-    const fx = (p.effects && p.effects[S.metric]) || [];
-    const first = new Set(days.map((d) => d.m_date));
-    const order = [...fx.map((r) => r.key), ...p.groups.slice().sort((a, b) => b.dates.length - a.dates.length).map((g) => g.key)];
-    const lanes = [...new Set(order)].map((k) => p.groups.find((g) => g.key === k)).filter((g) => g && g.dates.some((d) => first.has(d))).slice(0, 5);
-    const laneHtml = lanes.map((g, li) => {
-      const idx = days.map((d, i) => g.dates.includes(d.m_date) ? i : -1).filter((i) => i >= 0), runs = [];
-      idx.forEach((i) => { const r = runs[runs.length - 1]; if (r && r[1] === i - 1) r[1] = i; else runs.push([i, i]); });
-      const marks = runs.map(([a, b]) => a === b ? `<i style="left:calc(${X(a)}% - 4px);width:8px;background:${LANE_COLORS[li]}"></i>` : `<i style="left:calc(${X(a)}% - 4px);width:calc(${X(b) - X(a)}% + 8px);background:${LANE_COLORS[li]}"></i>`).join("");
-      return `<div class="lane"><div class="ln" title="${esc(g.name)}">${esc(g.name)}</div><div class="lt">${marks}</div></div>`;
-    }).join("");
-    const maxAbs = Math.max(...fx.map((r) => Math.abs(r.diff)), 0.0001);
-    const k = S.metric === "sleep_min" ? 1 / 60 : S.metric === "steps" ? 1 / 1000 : 1;
-    const fxHtml = fx.length ? fx.map((r) => {
-      const dv = r.diff * k, w = Math.max(2, Math.abs(r.diff) / maxAbs * 50), pos = dv > 0;
-      const txt = signed(Math.round(dv * (def.dec ? 10 : 1)) / (def.dec ? 10 : 1), def.dec);
-      return `<div class="fx"><div class="nm"><div>${esc(r.name)}</div><div>${r.n} ${plural(r.n, "день", "дня", "дней")}${r.few ? " · мало" : ""}</div></div>
-<div class="bar"><u></u><b style="${pos ? "left:50%" : `left:${50 - w}%`};width:${w}%;background:${pos ? "var(--series)" : "var(--neg)"};border-radius:${pos ? "0 4px 4px 0" : "4px 0 0 4px"}"></b></div>
-<div class="v">${txt === "0" || txt === "0,0" ? "0" : txt}</div></div>`;
-    }).join("") : `<div class="sub">Пока сравнивать не с чем: нужно хотя бы два дня с одним и тем же событием и показатель за эти дни.</div>`;
-    body = `<div class="box"><div style="font-size:15px;font-weight:600">${shortDate(selDate)} · ${def.label} ${selVal === null ? "нет данных" : num(selVal, def.dec) + (def.unit ? " " + def.unit : "")}</div>
-<div class="sub" style="padding:2px 0 10px">${esc(evLine)}</div>
-<div class="chart"><div class="ticks">${ticks}</div>
-<div class="plot" role="img" aria-label="График: ${def.label} по дням">
-<div style="position:absolute;left:${sel / n * 100}%;top:0;width:${100 / n}%;height:140px;background:var(--sel)"></div>
-<div style="position:absolute;left:0;right:0;top:10px;height:1px;background:var(--grid)"></div>
-<div style="position:absolute;left:0;right:0;top:70px;height:1px;background:var(--grid)"></div>
-<div style="position:absolute;left:0;right:0;top:130px;height:1px;background:var(--axis)"></div>
-<svg viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${dots}
-${selVal === null ? "" : `<div style="position:absolute;width:10px;height:10px;border-radius:7px;background:var(--series);border:2px solid var(--card);box-sizing:content-box;left:calc(${X(sel)}% - 7px);top:${Y(selVal) - 7}px"></div>`}
-<div class="hit">${days.map((d, i) => `<button data-act="pick" data-i="${i}" aria-label="${shortDate(d.m_date)}"></button>`).join("")}</div>
-</div></div>
-<div class="xl">${xl}</div>${laneHtml}
-<div class="sub" style="font-size:12px;line-height:17px;padding-top:10px">Нажмите на день на графике — покажу значение и что было в этот день. Среднее за период: ${num(avg, def.dec)}${def.unit ? " " + def.unit : ""}.</div></div>
-<div class="box" style="display:flex;flex-direction:column;gap:10px"><div><h2 style="font-size:16px;font-weight:600">Что сдвигает ${def.label}</h2>
-<div class="sub" style="font-size:12px">${def.night ? "Ночь после события против остальных ночей" : "Дни с событием против остальных дней"}, ${def.long}</div></div>
-${fxHtml}
-<div class="sub" style="font-size:12px;line-height:17px">Синий — выше, красный — ниже, чем в остальные дни. Пометка «мало» — случаев меньше пяти, вывод делать рано. Совпадение — еще не причина.</div></div>`;
-  }
-  return `<div class="wrap"><div class="top" style="padding-bottom:10px"><div><h1 style="text-align:left;font-size:20px">Связи</h1><div class="sub">Последние ${n} дней</div></div></div>
-<div class="chips eq">${chips}</div>${body}</div>${navHtml()}`;
+  const p = S.links;
+  const top = (sub) => `<div class="wrap"><div class="top" style="padding-bottom:0"><div><h1 style="text-align:left;font-size:20px">Связи</h1>${sub ? `<div class="sub">${sub}</div>` : ""}</div></div>`;
+  if (!p || !Array.isArray(p.questions)) return `${top("")}<div class="empty">Загружаю…</div></div>${navHtml()}`;
+  const cards = p.questions.filter((q) => LQ[q.key]).map((q) => {
+    const d = LQ[q.key];
+    let body;
+    if (q.key === "illness" && !q.episodes) {
+      body = `<div class="sub">Записей о болезни в журнале пока нет. Запишите простуду на вкладке «День» — здесь появится сравнение.</div>`;
+    } else {
+      body = q.metrics.filter((m) => LM[m.key]).map((m) => {
+        const lm = LM[m.key], scale = Math.max(lm.floor, ...m.groups.map((g) => Math.abs(g.diff || 0)));
+        const since = m.from ? `данные с ${monthYear(m.from)}` : "";
+        const ref = m.ref === null ? "" : m.ref ? `Сравнение: ${num(m.ref)} ${plural(m.ref, ...d.ref)}` : "Данных пока нет";
+        const rows = m.groups.map((g) => {
+          const has = g.diff !== null && g.diff !== undefined, pos = g.diff > 0, w = has ? Math.max(g.diff === 0 ? 0 : 2, Math.abs(g.diff) / scale * 50) : 0;
+          const tag = !g.n ? "нет случаев" : `${num(g.n)} ${plural(g.n, ...d.w)}${g.few ? " · мало случаев" : g.noise ? " · в пределах шума" : ""}`;
+          const dim = g.few || g.noise;
+          return `<div class="fx${dim ? " dim" : ""}"><div class="nm"><div>${d.g[g.key] || esc(g.key)}</div><div>${tag}</div></div>
+<div class="bar" aria-hidden="true"><u></u>${w ? `<b style="${pos ? "left:50%" : `left:${50 - w}%`};width:${w}%;background:${pos ? "var(--series)" : "var(--neg)"};border-radius:${pos ? "0 4px 4px 0" : "4px 0 0 4px"}"></b>` : ""}</div>
+<div class="v">${has ? signed(g.diff, lm.dec) : "—"}</div></div>`;
+        }).join("");
+        // у болезни дней сравнения нет: у каждого случая свое «обычно», число случаев стоит в строках
+        const line = m.ref === null ? "" : `<div class="sub">${[ref, since].filter(Boolean).join(" · ")}</div>`;
+        return `<div class="lm"><div class="lt">${lm.t}</div>${line}${rows}</div>`;
+      }).join("");
+    }
+    return `<div class="box lq" data-q="${q.key}"><h2>${d.t}</h2><div class="sub">${d.s}</div>${body}</div>`;
+  }).join("");
+  return `${top(p.from ? `Вся история, с ${monthYear(p.from)}` : "")}${cards}
+<div class="box sub" style="font-size:12px;line-height:17px">Число — на сколько показатель в среднем выше или ниже, чем в днях сравнения (у болезни — чем перед ней): синий — выше, красный — ниже. Каждая ночь берется как отклонение от вашего обычного уровня за 28 дней до нее, поэтому разные годы не смешиваются. «В пределах шума» — разница не больше случайного разброса. «Мало случаев» — вывод делать рано. Связь — еще не причина.</div></div>${navHtml()}`;
 }
 // ---------- экран «Показатели» ----------
 // Только картинка динамики, без оценок (его слово 27.12.2026): точки — дни, линия — среднее за 7 дней, серая полоса —
@@ -1108,7 +1067,7 @@ document.addEventListener("click", async (ev) => {
     if (S.date > today()) S.date = today();
     render(); window.scrollTo(0, 0); loadDay(S.date); return;
   }
-  if (act === "tab") { S.view = v; S.sel = null; render(); window.scrollTo(0, 0); if (v === "links") loadPatterns(); else if (v === "metrics") openMetrics(); else loadDay(S.date); return; }
+  if (act === "tab") { S.view = v; render(); window.scrollTo(0, 0); if (v === "links") loadLinks(); else if (v === "metrics") openMetrics(); else loadDay(S.date); return; }
   if (act === "period") { if (!PERIOD[v]) return; S.period = v; ls.set("period", v); S.mxErr = false; S.mxFail = false; render(); if (v === "all" || !validMx(S.mx)) openMetrics(); return; }
   if (act === "add") return openAdd("stool");
   if (act === "add-food") return openFood(null, true);   // с вкладки «Еда»: лист еды сразу, без выбора вида записи
@@ -1116,8 +1075,6 @@ document.addEventListener("click", async (ev) => {
   if (act === "back") { readFood(); f.photos.forEach((p) => URL.revokeObjectURL(p.url)); return openAdd("stool"); }
   if (act === "kind") { if (f) readForm(); return openAdd(v); }
   if (act === "entry") return openEntry(el.dataset.id);
-  if (act === "metric") { S.metric = v; S.sel = null; return render(); }
-  if (act === "pick") { S.sel = Number(el.dataset.i); return render(); }
   if (act === "hide") return hideEntry();
   if (act === "edit") return openAdd(S.sheet.e.kind, S.sheet.e);
   if (act === "recovered") { const e = S.sheet.e; enqueue({ op: "save", entry: { id: e.id, kind: "illness", title: e.title, note: e.note, started_at: e.started_at, ended_at: new Date().toISOString(), data: {} } }); S.sheet = null; render(); return flush(); }
@@ -1175,7 +1132,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible" || !S.token || Date.now() - lastLoad < 60000) return;
   lastLoad = Date.now();
   swUpdate();   // приложение вернули из фона: на телефоне это и есть обычный запуск
-  if (!S.sheet) { if (S.date === addDays(today(), -1) && !S.days[today()]) S.date = today(); loadInit(); if (S.view === "links") loadPatterns(); if (S.view === "metrics") openMetrics(); if (S.date !== today()) loadDay(S.date); } else flush();
+  if (!S.sheet) { if (S.date === addDays(today(), -1) && !S.days[today()]) S.date = today(); loadInit(); if (S.view === "links") loadLinks(); if (S.view === "metrics") openMetrics(); if (S.date !== today()) loadDay(S.date); } else flush();
 });
 
 // ---------- потянуть вниз — обновить ----------
@@ -1204,7 +1161,7 @@ async function ptrRefresh() {
     await syncNow(true);
     lastLoad = Date.now();
     if (S.token && S.view === "metrics") await Promise.all(S.period === "all" ? [loadMetrics(), loadMetrics(true)] : [loadMetrics()]);
-    else if (S.token && S.view === "links") await loadPatterns();
+    else if (S.token && S.view === "links") await loadLinks();
     else if (S.token && S.view === "meals") await loadInit();   // состав продуктов мог измениться из чата
   } finally {
     setTimeout(() => { ptrDraw(0, true); setTimeout(() => { ptrEl.classList.remove("spin"); ptr.busy = false; swApply(); }, 350); }, 500);
