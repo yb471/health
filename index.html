@@ -427,7 +427,7 @@ function syncHtml() {
   const text = S.syncing ? "Обновляю данные Garmin…" : when ? `Garmin: ${when}${s.ok === false ? " — не полностью" : ""}` : "Garmin: еще не обновлялся";
   return `<div class="syncrow"><span role="status">${text}</span><button class="link" data-act="sync" ${S.syncing ? "disabled" : ""}>Обновить</button></div>`;
 }
-async function syncNow() {
+async function syncNow(quiet) {   // quiet — по жесту: об удачном итоге не пишем (его слово 28.12.2026), о сбое пишем
   if (S.syncing) return;
   S.syncing = true; refresh();
   try {
@@ -435,7 +435,7 @@ async function syncNow() {
     if (r.sync && S.init) { S.init.sync = r.sync; ls.set("init", S.init); }
     if (r.day && r.day.date) keepDay(r.day);
     const good = r.sync && r.sync.ok;
-    toast(r.busy ? "Сбор уже идет. Нажмите еще раз через минуту." : r.recent ? (!r.fresh ? "Сбор еще идет или не удался. Повторите через пару минут." : good ? "Данные свежие: обновлялись меньше двух минут назад." : "Недавняя попытка не удалась. Повторите через пару минут.") : good ? "Данные Garmin обновлены." : "Garmin ответил не полностью. Попробуйте позже.");
+    if (!(quiet && !r.busy && good && (!r.recent || r.fresh))) toast(r.busy ? "Сбор уже идет. Нажмите еще раз через минуту." : r.recent ? (!r.fresh ? "Сбор еще идет или не удался. Повторите через пару минут." : good ? "Данные свежие: обновлялись меньше двух минут назад." : "Недавняя попытка не удалась. Повторите через пару минут.") : good ? "Данные Garmin обновлены." : "Garmin ответил не полностью. Попробуйте позже.");
   } catch (e) { if (e.status !== 401) toast(e.status === 503 ? "Garmin не ответил вовремя. Попробуйте позже." : e.status ? e.message : "Нет сети. Обновить не получилось."); }
   S.syncing = false; refresh(); swApply();
 }
@@ -1201,7 +1201,7 @@ async function ptrRefresh() {
   ptr.busy = true; ptrRing.style.strokeDashoffset = ""; ptrSvg.style.transform = ""; ptrEl.classList.add("spin"); ptrDraw(PULL_HOLD, true);
   swUpdate();
   try {
-    await syncNow();
+    await syncNow(true);
     lastLoad = Date.now();
     if (S.token && S.view === "metrics") await Promise.all(S.period === "all" ? [loadMetrics(), loadMetrics(true)] : [loadMetrics()]);
     else if (S.token && S.view === "links") await loadPatterns();
