@@ -851,15 +851,35 @@ function titleChips(kind) {
   const all = [...mine]; for (const s of STARTER[kind] || []) if (!all.some((x) => x.toLowerCase() === s.toLowerCase())) all.push(s);
   return all.slice(0, 8);
 }
+// симптомы записи: список из data.symptoms; у записи без списка (старая, из чата) — название, разделенное запятыми
+const SYM_MAX = 6, SYM_LEN = 40;
+const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
+const splitNames = (t) => String(t || "").split(",").map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean);
+function symptomsOf(e) {
+  const s = e.data && e.data.symptoms;
+  return Array.isArray(s) && s.length ? s.filter((x) => typeof x === "string" && x) : splitNames(e.title);
+}
+// что уйдет в запись: отмеченные кнопки и названия из поля «Другое» (через запятую), без повторов
+function symptomsPicked(f) {
+  const out = [];
+  for (const t of [...f.titles, ...(f.other ? splitNames(f.title) : [])]) if (!out.some((x) => sameName(x, t))) out.push(t);
+  return out;
+}
 function openAdd(kind, edit) {
   if (kind === "meal") return openFood(edit);
-  const f = { kind, edit: edit || null, title: "", other: false, dose: "", bristol: 4, severity: 2, duration: null, ref: null, note: "", time: defaultTime(), from: formDate(), to: "", err: "" };
+  const f = { kind, edit: edit || null, title: "", titles: [], other: false, dose: "", bristol: 4, severity: 2, duration: null, ref: null, note: "", time: defaultTime(), from: formDate(), to: "", err: "" };
   if (edit) {
     const d = edit.data || {};
     Object.assign(f, { title: edit.title || "", dose: d.dose || "", bristol: d.bristol || 4, severity: d.severity || 2, duration: d.duration_min || null, ref: edit.ref_id || null,
       note: edit.note || "", time: localInput(new Date(edit.started_at)), from: ymd(new Date(edit.started_at)), to: edit.ended_at ? ymd(new Date(edit.ended_at)) : "" });
     f.other = !!f.title && !titleChips(kind).includes(f.title);
-  } else {
+    // симптомы — список: отмечены кнопками, поле «Другое» пустое
+    if (kind === "symptom") {
+      f.titles = symptomsOf(edit); f.title = ""; f.other = false;
+      // запись без списка (старая, из чата): пока набор не меняли, ее название сохраняется как было
+      f.keep = Array.isArray(d.symptoms) && d.symptoms.length ? null : { title: edit.title || "", names: f.titles.slice() };
+    }
+  } else if (kind !== "symptom") {   // у симптома заранее ничего не выбрано: их можно отметить несколько
     const chips = titleChips(kind);
     if (chips.length) f.title = chips[0]; else f.other = true;
     if (kind === "intake") f.dose = lastDose(f.title);
@@ -882,6 +902,13 @@ function formHtml() {
   let h = "";
   if (k === "stool") {
     h += `<div class="field"><div class="lab">Упругость (Бристольская шкала)</div>${chipRow([1, 2, 3, 4, 5, 6, 7].map((n) => ({ v: n, l: n })), f.bristol, "bristol")}<div class="hint">${BRISTOL[f.bristol]}</div></div>`;
+  } else if (k === "symptom") {
+    // кнопки: частые и стартовые, плюс отмеченные в этой записи, которых среди них нет (свои названия при правке)
+    // составное название из частых (запись без списка) кнопкой не становится — делится по запятым
+    const names = []; for (const t of [...titleChips(k).flatMap(splitNames), ...f.titles]) if (!names.some((x) => sameName(x, t))) names.push(t);
+    h += `<div class="field"><div class="lab">${what}</div><div class="chips">${names.map((t) => `<button class="chip" data-act="sym" data-v="${esc(t)}" aria-pressed="${f.titles.some((x) => sameName(x, t))}">${esc(t)}</button>`).join("")}<button class="chip" data-act="sym" data-v="${OTHER}" aria-pressed="${f.other}">Другое</button></div>
+${f.other ? `<input class="inp" id="f-title" maxlength="250" placeholder="Свое название; несколько — через запятую" value="${esc(f.title)}" autocomplete="off">` : ""}
+<div class="hint">Можно отметить несколько.</div></div>`;
   } else {
     const chips = titleChips(k).map((t) => ({ v: t, l: t }));
     h += `<div class="field"><div class="lab">${what}</div>${chipRow([...chips, { v: OTHER, l: "Другое" }], f.other ? OTHER : f.title, "title")}
@@ -918,9 +945,16 @@ function readForm() {
 }
 function saveForm() {
   readForm();
-  const f = S.sheet.f, k = f.kind, title = (f.title || "").trim();
+  const f = S.sheet.f, k = f.kind, picked = k === "symptom" ? symptomsPicked(f) : null;
+  const keep = picked && f.keep && f.keep.title && picked.length === f.keep.names.length && picked.every((x, i) => x === f.keep.names[i]) ? f.keep.title : null;
+  const title = keep || (picked ? picked.join(", ") : (f.title || "").trim());
   const fail = (m) => { f.err = m; render(); };
-  if (k !== "stool" && !title) return fail("Нужно название.");
+  if (keep) ;
+  else if (picked) {
+    if (!picked.length) return fail("Отметьте хотя бы один симптом.");
+    if (picked.length > SYM_MAX) return fail(`В одной записи — не больше ${SYM_MAX} симптомов.`);
+    if (picked.some((x) => x.length > SYM_LEN)) return fail(`Название симптома — до ${SYM_LEN} знаков.`);
+  } else if (k !== "stool" && !title) return fail("Нужно название.");
   const e = { kind: k, title, note: f.note.trim() || null, data: {} }, was = f.edit;
   if (k === "illness") {
     if (!f.from) return fail("Укажите, когда началась болезнь.");
@@ -937,7 +971,7 @@ function saveForm() {
   }
   if (k === "stool") e.data.bristol = Number(f.bristol);
   if (k === "intake" && f.dose.trim()) e.data.dose = f.dose.trim();
-  if (k === "symptom") { e.data.severity = Number(f.severity); e.ref_id = f.ref ? Number(f.ref) : null; }   // связь шлет только форма симптома
+  if (k === "symptom") { e.data.severity = Number(f.severity); if (!keep) e.data.symptoms = picked; e.ref_id = f.ref ? Number(f.ref) : null; }   // связь шлет только форма симптома
   if ((k === "event" || k === "procedure") && f.duration) e.data.duration_min = Number(f.duration);
   // конец события сервер считает из длительности; «конца нет» шлем, только когда длительность была и ее убрали
   if (was) { e.id = was.id; if ((k === "event" || k === "procedure") && !f.duration && (was.data || {}).duration_min) e.ended_at = null; } else e.uid = uuid();
@@ -1203,9 +1237,13 @@ document.addEventListener("click", async (ev) => {
     else if (act === "duration") f.duration = v ? Number(v) : null;
     else if (act === "ref") f.ref = v ? Number(v) : null;
     else if (act === "title") { if (v === OTHER) { f.other = true; f.title = ""; } else { f.other = false; f.title = v; if (f.kind === "intake") f.dose = lastDose(v) || f.dose; } }
+    else if (act === "sym") {
+      if (v === OTHER) { f.other = !f.other; if (!f.other) f.title = ""; }
+      else { const i = f.titles.findIndex((x) => sameName(x, v)); if (i >= 0) f.titles.splice(i, 1); else f.titles.push(v); }
+    }
     else if (act === "save") return saveForm();
     f.err = ""; render();
-    if (act === "title" && f.other) { const t = $("#f-title"); if (t) t.focus(); }
+    if ((act === "title" || (act === "sym" && v === OTHER)) && f.other) { const t = $("#f-title"); if (t) t.focus(); }
     return;
   }
   if (S.sheet && S.sheet.type === "food") {
