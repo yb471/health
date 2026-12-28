@@ -62,8 +62,9 @@ h1,h2{margin:0}
 .empty{padding:18px 14px;font-size:14px;color:var(--muted)}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--grid);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav .in{max-width:480px;margin:0 auto;display:flex;align-items:center;justify-content:space-around;height:76px}
-nav button.tab{border:none;background:none;padding:14px 12px;font-size:14px;font-weight:500;color:var(--muted)}
+nav button.tab{border:none;background:none;padding:14px 6px;min-width:44px;font-size:14px;font-weight:500;color:var(--muted)}
 nav button.tab[aria-current=page]{font-weight:700;color:var(--accent)}
+@media (max-width:380px){nav button.tab{font-size:13px;padding:14px 5px}}
 .fab{width:56px;height:56px;border:none;border-radius:28px;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center}
 .sheet{position:fixed;inset:0;background:var(--bg);z-index:10;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .sheet .in{max-width:480px;margin:0 auto;padding:env(safe-area-inset-top) 0 calc(28px + env(safe-area-inset-bottom))}
@@ -73,6 +74,11 @@ nav button.tab[aria-current=page]{font-weight:700;color:var(--accent)}
 .chip[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .chip.sq{min-width:44px;padding:0}
 .chips.eq{flex-wrap:nowrap}.chips.eq .chip{flex:1;padding:0;min-width:0}
+.chips.evf{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-top:12px}
+.evf::-webkit-scrollbar{display:none}
+.evf .chip{flex:none}
+.evd{padding:16px 16px 6px;font-size:13px;font-weight:600;color:var(--muted)}
+
 .field{padding:14px 16px 0;display:flex;flex-direction:column;gap:6px}
 .field .chips{padding:0}
 .field label,.field .lab{font-size:13px;color:var(--muted)}
@@ -213,6 +219,7 @@ ls.del("pat");   // кэш прежних «Связей» (до 28.12.2026) —
 const S = {
   token: ls.get("token", ""), view: "day", date: today(), sheet: null,
   init: ls.get("init", null), days: ls.get("days", {}), queue: ls.get("queue", []), links: ls.get("links", null),
+  ev: ls.get("ev", null), evKind: "all", evBusy: false, evErr: false,
   offline: false, busy: false, syncing: false, toastT: 0,
   mx: ls.get("mx", null), mxAt: 0, mxAll: null, mxAllAt: 0, mxFail: false, mxErr: false, mxDirty: false, period: ls.get("period", "3m"),
 };
@@ -234,7 +241,7 @@ async function api(action, body, quiet, code) {
   return data;
 }
 // код отозван: с телефона уходят код и кэш, а записи, которые еще не отправлены, остаются и уйдут после нового входа
-function signOut() { const q = S.queue; S.token = ""; ls.wipe(); ls.set("queue", q); S.init = null; S.days = {}; S.links = null; S.mx = null; S.mxAll = null; S.view = "day"; S.sheet = null; render(); }
+function signOut() { const q = S.queue; S.token = ""; ls.wipe(); ls.set("queue", q); S.init = null; S.days = {}; S.links = null; S.ev = null; S.evKind = "all"; S.mx = null; S.mxAll = null; S.view = "day"; S.sheet = null; render(); }
 function applyInit(r) { S.init = { today: r.today, products: r.products, recent: r.recent, sync: r.sync }; ls.set("init", S.init); keepDay(r.day); }
 // вход по коду или по ссылке: код сохраняется только после того, как сервер его принял
 async function enter(code, viaLink) {
@@ -256,8 +263,13 @@ function belongs(e, date) {
 function putEntry(en) {
   for (const date of Object.keys(S.days)) { const d = S.days[date]; d.entries = d.entries.filter((x) => x.id !== en.id); if (belongs(en, date)) d.entries.push(en); }
   ls.set("days", S.days);
+  evPut(en);
 }
-function dropEntry(id) { for (const d of Object.values(S.days)) d.entries = d.entries.filter((x) => x.id !== id); ls.set("days", S.days); }
+function dropEntry(id) {
+  for (const d of Object.values(S.days)) d.entries = d.entries.filter((x) => x.id !== id);
+  ls.set("days", S.days);
+  evDrop(id);
+}
 
 function keepDay(d) {
   S.days[d.date] = d;
@@ -422,15 +434,18 @@ async function syncNow(quiet) {   // quiet — по жесту: об удачн�
   } catch (e) { if (e.status !== 401) toast(e.status === 503 ? "Garmin не ответил вовремя. Попробуйте позже." : e.status ? e.message : "Нет сети. Обновить не получилось."); }
   S.syncing = false; refresh(); swApply();
 }
-// верх с датой и плашка «нет сети / ждут отправки» — общие для «Дня» и «Еды»
+// верх с датой — общий для «Дня» и «Еды»; плашка «нет сети / ждут отправки» — еще и для «Событий»
 function dateTopHtml() {
-  const isToday = S.date >= today(), waiting = S.queue.length;
-  const banner = S.offline || waiting ? `<div class="banner" role="status">${S.offline ? "Нет сети. " : ""}${waiting ? `Ждут отправки: ${waiting}. Уйдут сами, когда появится сеть.` : "Показаны сохраненные данные."}</div>` : "";
+  const isToday = S.date >= today();
   return `<div class="top"><button class="round" data-act="prev" aria-label="Предыдущий день">${ICON.prev}</button>
 <h1><button class="link" data-act="today" style="color:inherit;font-size:18px;font-weight:600">${esc(dayTitle(S.date))}</button></h1>
 <button class="round" data-act="next" aria-label="Следующий день" ${isToday ? "disabled" : ""}>${ICON.next}</button></div>
 <div class="sub center">${S.date === today() ? "Сегодня" : S.date === addDays(today(), -1) ? "Вчера" : "Нажмите на дату, чтобы вернуться к сегодня"}</div>
-${banner}`;
+${bannerHtml()}`;
+}
+function bannerHtml() {
+  const waiting = S.queue.length;
+  return S.offline || waiting ? `<div class="banner" role="status">${S.offline ? "Нет сети. " : ""}${waiting ? `Ждут отправки: ${waiting}. Уйдут сами, когда появится сеть.` : "Показаны сохраненные данные."}</div>` : "";
 }
 function dayHtml() {
   const day = S.days[S.date], list = entriesOf(S.date);
@@ -449,6 +464,7 @@ function navHtml() {
   return `<nav><div class="in"><button class="tab" data-act="tab" data-v="day" ${S.view === "day" ? 'aria-current="page"' : ""}>День</button>
 <button class="tab" data-act="tab" data-v="metrics" ${S.view === "metrics" ? 'aria-current="page"' : ""}>Показатели</button>
 <button class="tab" data-act="tab" data-v="meals" ${S.view === "meals" ? 'aria-current="page"' : ""}>Еда</button>
+<button class="tab" data-act="tab" data-v="events" ${S.view === "events" ? 'aria-current="page"' : ""}>События</button>
 <button class="tab" data-act="tab" data-v="links" ${S.view === "links" ? 'aria-current="page"' : ""}>Связи</button>
 <button class="fab" data-act="add" aria-label="Добавить запись">${ICON.plus}</button></div></nav>`;
 }
@@ -500,6 +516,96 @@ ${tot.miss ? `<div class="sub mnote">${tot.n ? "Итог неполный: ед�
 ${dateTopHtml()}${sum}
 <div class="sect"><h2>Приемы пищи</h2><button class="link" data-act="add-food">Добавить еду</button></div>
 <div class="list">${rows || `<div class="empty">${day ? "Еды за этот день не записано." : "Загружаю…"}</div>`}</div>
+</div>${navHtml()}`;
+}
+
+// ---------- экран «События» ----------
+// Журнал без еды по всей истории, новые сверху, по дням (его слово 28.12.2026 «отдельный раздел с событиями»). Сервер
+// отдает страницами (действие events); тренировки — их тысячи из Garmin — только своим фильтром, во «Все» не входят
+const EV_KINDS = ["all", "event", "symptom", "illness", "procedure", "intake", "stool", "workout"];
+const EV_LABEL = { all: "Все", event: "События", symptom: "Симптомы", illness: "Болезни", procedure: "Процедуры", intake: "Добавки", stool: "Стул", workout: "Тренировки" };
+const EV_PAGE = 50;
+const evHas = (kind, k) => kind === "all" ? k !== "all" && k !== "workout" && EV_KINDS.includes(k) : k === kind;
+const evTime = (e) => new Date(e.started_at).getTime();
+const evSort = (a, b) => evTime(b) - evTime(a) || (typeof a.id === "number" && typeof b.id === "number" ? b.id - a.id : 0);
+// на телефоне остается только первая страница списка «Все»: с ней вкладка открывается сразу и без сети
+function evKeep() { const v = S.ev; if (v && v.kind === "all") ls.set("ev", { kind: "all", list: v.list.slice(0, EV_PAGE), more: v.more || v.list.length > EV_PAGE, refs: v.refs || [] }); }
+// ответ сервера на сохранение — сразу в список; запись старше загруженного конца списка придет со своей страницей
+// что пришло с сервера (запись сохранена, запись убрана), пока шел запрос списка: его ответ мог быть собран раньше —
+// после него эти изменения накладываются заново, иначе только что сохраненная запись пропала бы до следующей загрузки
+let evN = 0;
+const evLog = [];
+function evNote(x) { evLog.push({ n: ++evN, ...x }); if (evLog.length > 50) evLog.shift(); }
+function evPut(en) { evNote({ put: en }); evApply(en); evSaved((v) => evInto(v, en)); }
+function evDrop(id) { evNote({ drop: id }); if (S.ev) { S.ev.list = S.ev.list.filter((x) => x.id !== id); evKeep(); } evSaved((v) => { v.list = v.list.filter((x) => x.id !== id); }); }
+// запись встает на свое место по времени; старше загруженного конца списка — не встает (и уходит, если была): так
+// смещение следующей страницы остается верным, а запись придет со своей страницей
+function evInto(v, en) {
+  v.list = v.list.filter((x) => x.id !== en.id);
+  const last = v.list.length ? evTime(v.list[v.list.length - 1]) : -Infinity;
+  if (evHas(v.kind, en.kind) && (!v.more || evTime(en) >= last)) { v.list.push(en); v.list.sort(evSort); }
+}
+function evApply(en) { if (S.ev) { evInto(S.ev, en); evKeep(); } }
+// на экране другой фильтр — список «Все», запомненный на телефоне, правится отдельно: иначе без сети в нем
+// осталась бы убранная запись и не было бы новой
+function evSaved(fn) {
+  if (S.ev && S.ev.kind === "all") return;
+  const v = ls.get("ev", null);
+  if (v && Array.isArray(v.list)) { fn(v); ls.set("ev", v); }
+}
+let evSeq = 0;
+// more — следующая страница к уже показанному; иначе список с начала. Ответ на устаревший запрос (сменили фильтр) отбрасывается
+async function loadEvents(more) {
+  const kind = S.evKind, seq = ++evSeq, tok = S.token, have = more && S.ev && S.ev.kind === kind ? S.ev : null, mark = evN;
+  S.evBusy = true;
+  if (more) refresh();
+  try {
+    const r = await api("events", { kind, offset: have ? have.list.length : 0 });
+    if (seq !== evSeq || S.token !== tok) return;
+    if (!r || !Array.isArray(r.entries)) throw new ApiError("Сервер не ответил. Попробуйте еще раз.", 500);
+    const seen = new Set(r.entries.map((e) => e.id)), refs = Array.isArray(r.refs) ? r.refs : [];
+    S.ev = { kind, list: [...(have ? have.list.filter((e) => !seen.has(e.id)) : []), ...r.entries].sort(evSort), more: !!r.more, refs: have ? [...(have.refs || []), ...refs] : refs };
+    S.evErr = false;
+    for (const x of evLog) if (x.n > mark) { if (x.put) evApply(x.put); else S.ev.list = S.ev.list.filter((e) => e.id !== x.drop); }
+    evKeep();
+  } catch (e) { if (seq !== evSeq || S.token !== tok) return; S.evErr = true; if (e.status && e.status !== 401) toast(e.message); }
+  S.evBusy = false;
+  if (S.view === "events") refresh();
+}
+// список на экране: с сервера плюс то, что еще в очереди
+function eventsList() {
+  const kind = S.evKind, v = S.ev && S.ev.kind === kind ? S.ev : null;
+  let list = v ? v.list.slice() : [];
+  for (const job of S.queue) {
+    if (job.op === "hide") { list = list.filter((e) => e.id !== job.id); continue; }
+    if (job.gone) continue;
+    const e = job.show || job.entry;
+    if (e.id) { list = list.map((x) => x.id === e.id ? { ...x, ...e, pending: true } : x); continue; }
+    if (evHas(kind, e.kind)) list.push({ ...e, id: "q:" + e.uid, source: "app", pending: true });   // своя неотправленная видна всегда, и задним числом
+  }
+  return list.filter((e) => evHas(kind, e.kind)).sort(evSort);
+}
+// где искать запись, с которой связан симптом: она может быть едой и в этот список не входить
+function evPool(list) { return [...list, ...(S.ev && S.ev.refs || []), ...Object.values(S.days).flatMap((d) => d.entries)]; }
+function eventsHtml() {
+  const v = S.ev && S.ev.kind === S.evKind ? S.ev : null, list = eventsList(), pool = evPool(list), yr = today().slice(0, 4);
+  const chips = `<div class="chips evf">${EV_KINDS.map((k) => `<button class="chip" data-act="ev-kind" data-v="${k}" aria-pressed="${k === S.evKind}">${EV_LABEL[k]}</button>`).join("")}</div>`;
+  let body = "", day = "";
+  for (const e of list) {
+    const d = ymd(new Date(e.started_at));
+    if (d !== day) { body += `${day ? "</div>" : ""}<div class="evd">${esc(dayTitle(d))}${d.slice(0, 4) !== yr ? " " + d.slice(0, 4) : ""}</div><div class="list">`; day = d; }
+    body += `<button class="row" data-act="entry" data-id="${esc(e.id)}">
+<div class="t">${e.kind === "illness" ? "" : hm(e.started_at)}</div>
+<div class="b"><div class="h"><span class="badge">${KIND[e.kind] || ""}</span><span class="ti">${esc(titleOf(e))}</span></div>
+<div class="d">${esc(detailOf(e, pool))}</div></div></button>`;
+  }
+  if (day) body += "</div>";
+  if (!list.length) body = `<div class="list" style="margin-top:16px"><div class="empty">${!v ? (S.evErr ? "События не загрузились. Потяните страницу вниз, чтобы повторить." : "Загружаю…")
+    : S.evKind === "all" ? "Записей пока нет. Сауна, ссора, симптом, болезнь, процедура, добавка, стул — все, что вы запишете, появится здесь." : "Записей этого вида пока нет."}</div></div>`;
+  const more = v && v.more ? `<button class="btn ghost" data-act="ev-more" ${S.evBusy ? "disabled" : ""}>${S.evBusy ? "Загружаю…" : "Показать еще"}</button>` : "";
+  return `<div class="wrap"><div class="top" style="padding-bottom:0"><div><h1 style="text-align:left;font-size:20px">События</h1><div class="sub">Все, что записано, кроме еды. Новые сверху.</div></div>
+<button class="link" data-act="add-event">Добавить</button></div>
+${bannerHtml()}${chips}${body}${more}
 </div>${navHtml()}`;
 }
 
@@ -734,9 +840,11 @@ async function loadMetrics(all) {
 function plural(n, one, few, many) { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; }
 
 // ---------- формы ----------
+// день новой записи: открытый день, а из «Событий» — сегодня (там открытого дня нет)
+const formDate = () => S.view === "events" ? today() : S.date;
 function defaultTime() {
-  const w = wall(new Date());
-  return `${S.date === today() ? `${w.year}-${w.month}-${w.day}` : S.date}T${w.hour}:${w.minute}`;
+  const w = wall(new Date()), d = formDate();
+  return `${d === today() ? `${w.year}-${w.month}-${w.day}` : d}T${w.hour}:${w.minute}`;
 }
 function titleChips(kind) {
   const mine = ((S.init && S.init.recent && S.init.recent[kind]) || []).map((r) => r.title);
@@ -745,7 +853,7 @@ function titleChips(kind) {
 }
 function openAdd(kind, edit) {
   if (kind === "meal") return openFood(edit);
-  const f = { kind, edit: edit || null, title: "", other: false, dose: "", bristol: 4, severity: 2, duration: null, ref: null, note: "", time: defaultTime(), from: S.date, to: "", err: "" };
+  const f = { kind, edit: edit || null, title: "", other: false, dose: "", bristol: 4, severity: 2, duration: null, ref: null, note: "", time: defaultTime(), from: formDate(), to: "", err: "" };
   if (edit) {
     const d = edit.data || {};
     Object.assign(f, { title: edit.title || "", dose: d.dose || "", bristol: d.bristol || 4, severity: d.severity || 2, duration: d.duration_min || null, ref: edit.ref_id || null,
@@ -834,8 +942,14 @@ function saveForm() {
   // конец события сервер считает из длительности; «конца нет» шлем, только когда длительность была и ее убрали
   if (was) { e.id = was.id; if ((k === "event" || k === "procedure") && !f.duration && (was.data || {}).duration_min) e.ended_at = null; } else e.uid = uuid();
   enqueue({ op: "save", entry: e });
-  if (k !== "illness") S.date = ymd(new Date(e.started_at)); else S.date = S.date < f.from ? f.from : S.date;
-  S.sheet = null; S.view = "day";
+  S.sheet = null;
+  if (S.view === "events") {
+    // записали из «Событий» — там и остаемся; вид не под фильтр — показываем «Все», иначе запись не видна
+    if (!evHas(S.evKind, k)) { S.evKind = "all"; loadEvents(); }
+  } else {
+    if (k !== "illness") S.date = ymd(new Date(e.started_at)); else S.date = S.date < f.from ? f.from : S.date;
+    S.view = "day";
+  }
   render(); flush();
 }
 
@@ -849,7 +963,7 @@ function openFood(edit, direct) {
     const known = new Set(products().map((p) => p.id));
     for (const it of d.items || []) if (known.has(it.product_id)) f.grams[it.product_id] = it.grams;
     f.extra = (d.items || []).filter((it) => !known.has(it.product_id));   // позиции из чата, без шаблонного продукта: здесь не меняются и не теряются
-  } else if (S.date !== today()) f.meal = mealByHour(12);
+  } else if (formDate() !== today()) f.meal = mealByHour(12);
   S.sheet = { type: "food", f };
   render();
 }
@@ -979,8 +1093,8 @@ async function saveProduct() {
 
 // ---------- карточка записи ----------
 function entryHtml() {
-  const e = S.sheet.e, list = entriesOf(S.date);
-  const when = e.kind === "illness" ? "" : `${shortDate(ymd(new Date(e.started_at)))}, ${hm(e.started_at)}${e.ended_at ? " — " + hm(e.ended_at) : ""}`;
+  const e = S.sheet.e, list = S.view === "events" ? evPool(eventsList()) : entriesOf(S.date), on = ymd(new Date(e.started_at));
+  const when = e.kind === "illness" ? "" : `${shortDate(on)}${on.slice(0, 4) !== today().slice(0, 4) ? " " + on.slice(0, 4) : ""}, ${hm(e.started_at)}${e.ended_at ? " — " + hm(e.ended_at) : ""}`;
   const d = e.data || {}, lines = [];
   if (e.kind === "meal") {
     for (const i of d.items || []) lines.push(`${i.title} — ${num(i.grams)} г${i.kcal !== null && i.kcal !== undefined ? `, ${num(i.kcal)} ккал` : ""}`);
@@ -1007,7 +1121,7 @@ ${e.kind === "illness" && !e.ended_at && !e.pending ? `<button class="btn ghost"
 </div></div>`;
 }
 async function openEntry(id) {
-  const e = entriesOf(S.date).find((x) => String(x.id) === String(id));
+  const e = (S.view === "events" ? eventsList() : entriesOf(S.date)).find((x) => String(x.id) === String(id));
   if (!e) return;
   S.sheet = { type: "entry", e, urls: null };
   render();
@@ -1042,13 +1156,14 @@ ${err ? `<div class="err" style="padding-left:0">${esc(err)}</div>` : ""}
 // ---------- рисование и события ----------
 function render(loginErr) {
   const y = S.sheet ? null : window.scrollY;
-  const keep = S.sheet && $(".sheet") ? $(".sheet").scrollTop : 0;
+  const keep = S.sheet && $(".sheet") ? $(".sheet").scrollTop : 0, evx = $(".evf") ? $(".evf").scrollLeft : 0;
   if (!S.token) { app.innerHTML = loginHtml(loginErr); return; }
-  const base = S.view === "links" ? linksHtml() : S.view === "metrics" ? metricsHtml() : S.view === "meals" ? mealsHtml() : dayHtml();
+  const base = S.view === "links" ? linksHtml() : S.view === "events" ? eventsHtml() : S.view === "metrics" ? metricsHtml() : S.view === "meals" ? mealsHtml() : dayHtml();
   const sh = S.sheet;
   const over = !sh ? "" : sh.type === "form" ? formHtml() : sh.type === "food" ? foodHtml() : sh.type === "product" ? productHtml() : entryHtml();
   app.innerHTML = base + over;
   document.body.style.overflow = sh ? "hidden" : "";
+  if (evx && $(".evf")) $(".evf").scrollLeft = evx;   // строка фильтров «Событий» не отматывается к началу при перерисовке
   if (sh && $(".sheet")) $(".sheet").scrollTop = keep; else if (y !== null) window.scrollTo(0, y);
   if (swNew && !sh) setTimeout(swApply, 0);   // лист закрыли — ждавшая новая версия встает (после кода, который идет за render)
 }
@@ -1067,8 +1182,11 @@ document.addEventListener("click", async (ev) => {
     if (S.date > today()) S.date = today();
     render(); window.scrollTo(0, 0); loadDay(S.date); return;
   }
-  if (act === "tab") { S.view = v; render(); window.scrollTo(0, 0); if (v === "links") loadLinks(); else if (v === "metrics") openMetrics(); else loadDay(S.date); return; }
+  if (act === "tab") { S.view = v; render(); window.scrollTo(0, 0); if (v === "links") loadLinks(); else if (v === "events") loadEvents(); else if (v === "metrics") openMetrics(); else loadDay(S.date); return; }
   if (act === "period") { if (!PERIOD[v]) return; S.period = v; ls.set("period", v); S.mxErr = false; S.mxFail = false; render(); if (v === "all" || !validMx(S.mx)) openMetrics(); return; }
+  if (act === "ev-kind") { if (!EV_KINDS.includes(v) || v === S.evKind) return; S.evKind = v; S.evErr = false; if (v === "all") S.ev = ls.get("ev", null); render(); window.scrollTo(0, 0); loadEvents(); return; }
+  if (act === "ev-more") { if (!S.evBusy) loadEvents(true); return; }
+  if (act === "add-event") return openAdd(S.evKind !== "all" && S.evKind !== "workout" ? S.evKind : "event");   // с вкладки «События»: вид — как у открытого фильтра
   if (act === "add") return openAdd("stool");
   if (act === "add-food") return openFood(null, true);   // с вкладки «Еда»: лист еды сразу, без выбора вида записи
   if (act === "close") { if (f && f.photos) f.photos.forEach((p) => URL.revokeObjectURL(p.url)); S.sheet = null; return render(); }
@@ -1126,20 +1244,21 @@ document.addEventListener("change", async (ev) => {
   render();
 });
 document.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && ev.target.id === "code") $("[data-act=login]").click(); });
-window.addEventListener("online", () => { S.offline = false; flush(); if (S.token && S.view === "metrics") openMetrics(); });
+window.addEventListener("online", () => { S.offline = false; flush(); if (S.token && S.view === "metrics") openMetrics(); if (S.token && S.view === "events" && S.evErr) loadEvents(); });
 let lastLoad = 0;
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible" || !S.token || Date.now() - lastLoad < 60000) return;
   lastLoad = Date.now();
   swUpdate();   // приложение вернули из фона: на телефоне это и есть обычный запуск
-  if (!S.sheet) { if (S.date === addDays(today(), -1) && !S.days[today()]) S.date = today(); loadInit(); if (S.view === "links") loadLinks(); if (S.view === "metrics") openMetrics(); if (S.date !== today()) loadDay(S.date); } else flush();
+  if (!S.sheet) { if (S.date === addDays(today(), -1) && !S.days[today()]) S.date = today(); loadInit(); if (S.view === "links") loadLinks(); if (S.view === "events" && !(S.ev && S.ev.kind === S.evKind && S.ev.list.length > EV_PAGE)) loadEvents(); if (S.view === "metrics") openMetrics(); if (S.date !== today()) loadDay(S.date); } else flush();
 });
 
 // ---------- потянуть вниз — обновить ----------
 // Вид и поведение — как в семейном бюджете (его слово 27.12.2026): страница едет за пальцем с сопротивлением, сверху
 // проявляется кольцо; отпустили за порогом — кольцо крутится, пока идет то же, что кнопка «Обновить» (сбор Garmin и
-// открытый день), а на «Показателях» и «Связях» еще и их данные заново. Тянется только когда страница в самом верху и
-// лист закрыт; вбок — выбор точки на графике, жест не начинается
+// открытый день), а на «Показателях», «Событиях» и «Связях» еще и их данные заново. Тянется только когда страница в самом
+// верху и лист закрыт; вбок — выбор точки на графике, жест не начинается; со строки фильтров «Событий» жест не начинается
+// вовсе — она листается вбок
 const PULL_GO = 54, PULL_MAX = 84, PULL_HOLD = 56;   // сдвиг страницы: порог, предел, место на время обновления
 const ptrEl = $("#ptr"), ptrRing = $("circle", ptrEl), ptrSvg = $("svg", ptrEl);
 const ptr = { y0: null, x0: 0, p: 0, sure: false, busy: false, t: null };
@@ -1162,6 +1281,7 @@ async function ptrRefresh() {
     lastLoad = Date.now();
     if (S.token && S.view === "metrics") await Promise.all(S.period === "all" ? [loadMetrics(), loadMetrics(true)] : [loadMetrics()]);
     else if (S.token && S.view === "links") await loadLinks();
+    else if (S.token && S.view === "events") await loadEvents();
     else if (S.token && S.view === "meals") await loadInit();   // состав продуктов мог измениться из чата
   } finally {
     setTimeout(() => { ptrDraw(0, true); setTimeout(() => { ptrEl.classList.remove("spin"); ptr.busy = false; swApply(); }, 350); }, 500);
@@ -1200,6 +1320,7 @@ document.addEventListener("touchstart", (ev) => {
   ptrCancel();   // второй палец или потерянный конец прежнего касания — жест отменен
   if (ptr.busy || ev.touches.length !== 1 || !S.token || S.sheet || S.syncing || window.scrollY > 0) return;
   const t = ev.target;
+  if (t.closest && t.closest(".evf")) return;
   ptr.y0 = ev.touches[0].clientY; ptr.x0 = ev.touches[0].clientX; ptr.p = 0; ptr.sure = false; ptr.t = t;
   t.addEventListener("touchmove", ptrLost, { passive: false }); t.addEventListener("touchend", ptrLost); t.addEventListener("touchcancel", ptrLost);
 }, { passive: true });
