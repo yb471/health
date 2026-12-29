@@ -38,7 +38,7 @@ h1,h2{margin:0}
 .mh span:first-child,.mi span:first-child{min-width:0;overflow-wrap:anywhere}
 .mh .n,.mi .n{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mh .n{font-size:15px;font-weight:600}
-.mnote{padding:8px 16px 0}
+.mnote,.bnote{padding:8px 16px 0}
 .card{background:var(--card);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .card .lab{font-size:12px;color:var(--muted)}
 .card .val{font-size:26px;font-weight:600;line-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -543,11 +543,21 @@ function mealsHtml() {
 <div class="t">${new Date(e.started_at).getTime() < at(S.date + "T00:00").getTime() ? "…" : hm(e.started_at)}</div>
 <div class="b"><div class="mh"><span class="ti">${esc(e.title || MEAL[e.data && e.data.meal] || KIND.meal)}</span><span class="n">${m.kcal !== null ? `${m.full ? "" : "от "}${num(m.kcal)} ккал` : "—"}</span></div>${lines}${none}${e.pending ? `<div class="d">ждет отправки</div>` : ""}</div></button>`;
   }).join("");
+  // Баланс (его «Да» 29.12.2026 на макет): расход по часам и разница с едой. Расход функция отдает только за прошедший
+  // полный день (kcal_out, иначе null); при неполном итоге еды разница не считается — она вышла бы ложным дефицитом.
+  // Слова «Профицит» и «Дефицит» без знака и цвета: это не оценка.
+  const out = day && day.m ? numOr(day.m.kcal_out) : null, diff = out === null ? null : Math.round(tot.kcal) - Math.round(out);
+  // день из памяти телефона в прежнем виде (без kcal_out) о расходе ничего не говорит — молчим до свежего ответа
+  const bal = !tot.n || (day.m && !("kcal_out" in day.m)) ? "" : S.date >= today() ? `<div class="sub bnote">Расход и баланс за день появятся завтра утром.</div>`
+    : out === null ? `<div class="sub bnote">Расхода калорий за этот день нет: данных часов нет или они неполные.</div>`
+    : `<div class="grid"><div class="card"><div class="lab">Потрачено</div><div class="val sm">${num(out)} <small>ккал</small></div><div class="lab">по часам Garmin</div></div>
+<div class="card"><div class="lab">${tot.miss ? "Баланс" : diff >= 0 ? "Профицит" : "Дефицит"}</div><div class="val sm">${tot.miss ? "—" : `${num(Math.abs(diff))} <small>ккал</small>`}</div><div class="lab">${tot.miss ? "итог еды неполный" : diff >= 0 ? "еда минус расход" : "расход минус еда"}</div></div></div>
+<div class="sub bnote">Оценка: расход считают часы, вес еды частью на глаз.</div>`;
   // итог — только по загруженному дню: по одной очереди без сети он выглядел бы как весь день
   const sum = !list.length || !day ? "" : `<div class="grid one"><div class="card"><div class="lab">Съедено за день</div>
 <div class="val">${tot.n ? num(tot.kcal) : "—"}${tot.n ? " <small>ккал</small>" : ""}</div>
 <div class="lab">${!tot.n ? "состав продуктов не задан" : tot.part ? "белок, жир и углеводы заданы не у всех продуктов" : `белок ${num(tot.p)} г · жир ${num(tot.f)} г · углеводы ${num(tot.c)} г`}</div></div></div>
-${tot.miss ? `<div class="sub mnote">${tot.n ? "Итог неполный: еда без состава в него не вошла — она отмечена прочерком." : "Калории появятся, когда у продуктов будет состав."}</div>` : ""}`;
+${tot.miss ? `<div class="sub mnote">${tot.n ? "Итог неполный: еда без состава в него не вошла — она отмечена прочерком." : "Калории появятся, когда у продуктов будет состав."}</div>` : ""}${bal}`;
   return `<div class="wrap">
 ${dateTopHtml()}${sum}
 <div class="sect"><h2>Приемы пищи</h2><button class="link" data-act="add-food">Добавить еду</button></div>
