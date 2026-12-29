@@ -14,9 +14,9 @@
 <title>День</title>
 <style>
 :root{--bg:#f6f6f4;--card:#ffffff;--ink:#191919;--muted:#666666;--line:#efefec;--chip:#c9c9c4;--accent:#1a5fb4;--on-accent:#ffffff;
---badge:#eeeeea;--badge-ink:#4a4a4a;--series:#257de0;--neg:#ec4647;--grid:#e7e7e7;--axis:#c2c2c2;--sel:#efefec;--band:.075;--warn:#8a5a00;--warn-bg:#fdf3d8;--err:#b3261e}
+--badge:#eeeeea;--badge-ink:#4a4a4a;--series:#257de0;--neg:#ec4647;--grid:#e7e7e7;--axis:#c2c2c2;--sel:#efefec;--prev:#a9a9a6;--warn:#8a5a00;--warn-bg:#fdf3d8;--err:#b3261e}
 @media (prefers-color-scheme: dark){:root{--bg:#111315;--card:#1c1f22;--ink:#f0f0ee;--muted:#a0a4a8;--line:#2a2e32;--chip:#3f444a;--accent:#6aaaf2;--on-accent:#0b1520;
---badge:#2a2e32;--badge-ink:#c9cdd1;--series:#4f9bf0;--neg:#f06a6b;--grid:#2a2e32;--axis:#4a4f55;--sel:#262a2f;--band:.14;--warn:#f1c76a;--warn-bg:#33290f;--err:#ff8a80}}
+--badge:#2a2e32;--badge-ink:#c9cdd1;--series:#4f9bf0;--neg:#f06a6b;--grid:#2a2e32;--axis:#4a4f55;--sel:#262a2f;--prev:#6f757b;--warn:#f1c76a;--warn-bg:#33290f;--err:#ff8a80}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,system-ui,sans-serif;font-size:15px;line-height:1.35}
 body{min-height:100vh;min-height:100dvh;overscroll-behavior-y:none}
@@ -73,7 +73,6 @@ nav button.tab[aria-current=page]{font-weight:700;color:var(--accent)}
 .chip{min-height:44px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:500;background:var(--card);color:var(--ink);border:1px solid var(--chip)}
 .chip[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .chip.sq{min-width:44px;padding:0}
-.chips.eq{flex-wrap:nowrap}.chips.eq .chip{flex:1;padding:0;min-width:0}
 .chips.evf{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-top:12px}
 .evf::-webkit-scrollbar{display:none}
 .evf .chip{flex:none}
@@ -142,14 +141,30 @@ textarea.inp{min-height:72px;resize:vertical}
 .mx svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .mx svg text{font-size:10px;fill:var(--muted)}
 .mx .g{stroke:var(--grid);stroke-width:1}
-.mx .bd{fill:var(--ink);opacity:var(--band)}
 .mx .dt{fill:var(--series);opacity:.32}
 .mx .ln{fill:none;stroke:var(--series);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
-.mx .ln.thin{stroke-width:1.2;opacity:.55}
+.mx .lnd{fill:var(--series);stroke:var(--card);stroke-width:1}
+.mx .pv{fill:none;stroke:var(--prev);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.mx .pvd{fill:var(--prev)}
+.mx .av{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 3}
 .mx .en{fill:var(--series);stroke:var(--card);stroke-width:2}
-.mx .wd{fill:var(--series);stroke:var(--card);stroke-width:1}
-.mx .br{fill:var(--series);opacity:.6}
 .mx .cur{stroke:var(--muted);stroke-width:1}
+.mxy{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 16px 0}
+.mxy .chip{padding:0}
+.mxr{display:flex;gap:10px;padding:8px 16px 0}
+.mxr label{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.mxr .inp{min-width:0;padding:10px 8px;color:var(--ink)}
+.mxp{padding:12px 16px 8px}.mxp b{font-size:15px;font-weight:650}.mxp .sub{font-size:12px;line-height:17px;padding-top:2px}
+.mxt{margin:0 16px;background:var(--card);border-radius:14px;padding:4px 14px 10px}
+.mxt table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.mxt thead th{font-size:12px;font-weight:400;color:var(--muted);text-align:right;padding:8px 0 6px 8px}
+.mxt tbody th{text-align:left;font-size:14px;font-weight:600;padding:9px 0;vertical-align:top;border-top:1px solid var(--line)}
+.mxt tbody th small{font-size:12px;font-weight:400;color:var(--muted);margin-left:5px}
+.mxt td{text-align:right;font-size:14px;padding:9px 0 9px 8px;vertical-align:top;white-space:nowrap;border-top:1px solid var(--line)}
+.mxt td.cur{font-size:16px;font-weight:650}
+.mxt td.na{color:var(--muted)}
+.mxt td small{display:block;font-size:11px;line-height:15px;color:var(--muted)}
+.mxt .sub{font-size:12px;padding-top:8px;border-top:1px solid var(--line)}
 .login{padding:80px 24px 0;max-width:420px;margin:0 auto}
 .login h1{font-size:24px;margin-bottom:8px}
 [hidden]{display:none!important}
@@ -221,8 +236,10 @@ const S = {
   init: ls.get("init", null), days: ls.get("days", {}), queue: ls.get("queue", []), links: ls.get("links", null),
   ev: ls.get("ev", null), evKind: "all", evBusy: false, evErr: false,
   offline: false, busy: false, syncing: false, toastT: 0,
-  mx: ls.get("mx", null), mxAt: 0, mxAll: null, mxAllAt: 0, mxFail: false, mxErr: false, mxDirty: false, period: ls.get("period", "3m"),
+  mx: ls.get("mxa", null), mxAt: 0, mxErr: false, mxDirty: false, mxPick: false, mxYear: Number(ls.get("mxYear", 0)) || 0, mxFrom: ls.get("mxFrom", ""), mxTo: ls.get("mxTo", ""),
+  period: ((p) => ["1d", "7d", "q", "y", "cy", "all", "own"].includes(p) ? p : "q")(ls.get("period", "q")),   // прежние названия периодов — в «Квартал»
 };
+ls.del("mx");   // прежний короткий набор показателей больше не нужен
 
 // ---------- сеть ----------
 class ApiError extends Error { constructor(msg, status, app) { super(msg); this.status = status; this.app = !!app; } }
@@ -241,7 +258,7 @@ async function api(action, body, quiet, code) {
   return data;
 }
 // код отозван: с телефона уходят код и кэш, а записи, которые еще не отправлены, остаются и уйдут после нового входа
-function signOut() { const q = S.queue; S.token = ""; ls.wipe(); ls.set("queue", q); S.init = null; S.days = {}; S.links = null; S.ev = null; S.evKind = "all"; S.mx = null; S.mxAll = null; S.view = "day"; S.sheet = null; render(); }
+function signOut() { const q = S.queue; S.token = ""; ls.wipe(); ls.set("queue", q); S.init = null; S.days = {}; S.links = null; S.ev = null; S.evKind = "all"; S.mx = null; S.mxAt = 0; S.view = "day"; S.sheet = null; render(); }
 function applyInit(r) { S.init = { today: r.today, products: r.products, recent: r.recent, sync: r.sync }; ls.set("init", S.init); keepDay(r.day); }
 // вход по коду или по ссылке: код сохраняется только после того, как сервер его принял
 async function enter(code, viaLink) {
@@ -429,6 +446,7 @@ async function syncNow(quiet) {   // quiet — по жесту: об удачн�
     const r = await api("sync", { date: S.date });
     if (r.sync && S.init) { S.init.sync = r.sync; ls.set("init", S.init); }
     if (r.day && r.day.date) keepDay(r.day);
+    S.mxAt = 0; if (mxLoad) mxRedo = true;   // показатели после сбора берутся заново; запрос, начатый до конца сбора, повторится
     const good = r.sync && r.sync.ok;
     if (!(quiet && !r.busy && good && (!r.recent || r.fresh))) toast(r.busy ? "Сбор уже идет. Нажмите еще раз через минуту." : r.recent ? (!r.fresh ? "Сбор еще идет или не удался. Повторите через пару минут." : good ? "Данные свежие: обновлялись меньше двух минут назад." : "Недавняя попытка не удалась. Повторите через пару минут.") : good ? "Данные Garmin обновлены." : "Garmin ответил не полностью. Попробуйте позже.");
   } catch (e) { if (e.status !== 401) toast(e.status === 503 ? "Garmin не ответил вовремя. Попробуйте позже." : e.status ? e.message : "Нет сети. Обновить не получилось."); }
@@ -658,158 +676,199 @@ function linksHtml() {
 <div class="box sub" style="font-size:12px;line-height:17px">Число — на сколько показатель в среднем выше или ниже, чем в днях сравнения (у болезни — чем перед ней): синий — выше, красный — ниже. Каждая ночь берется как отклонение от вашего обычного уровня за 28 дней до нее, поэтому разные годы не смешиваются. «В пределах шума» — разница не больше случайного разброса. «Мало случаев» — вывод делать рано. Связь — еще не причина.</div></div>${navHtml()}`;
 }
 // ---------- экран «Показатели» ----------
-// Только картинка динамики, без оценок (его слово 27.12.2026): точки — дни, линия — среднее за 7 дней, серая полоса —
-// где эта линия была обычно (от 10-й до 90-й сотой ее значений за 90 дней, которые кончились 8 дней назад).
-// «Все»: точки — недели, линия — среднее за 4 недели, полоса — по 52 неделям, которые кончились 5 недель назад.
-const PERIOD = { "4w": ["4 недели", 28], "3m": ["3 месяца", 92], "1y": ["Год", 365], all: ["Все", 0] };
+// Его слова 29.12.2026: смотреть за вчера, за 7 дней, квартал, год, выбранный год, все время и свой период; все, что
+// не длиннее года, — в сравнении с тем же периодом год назад и со средним за все время. Только цифры и линии, без
+// оценок. Период кончается вчера: сегодняшний день еще идет. Данные — один набор «все дни» (действие metrics с all),
+// весь расчет здесь. Квартал — 90 дней, год — 365; выбранный год — календарный, до вчерашнего дня.
+const PERIOD = { "1d": "Вчера", "7d": "7 дней", q: "Квартал", y: "Год", cy: "", all: "Все время", own: "Свой период" };
+const PDAYS = { "1d": 1, "7d": 7, q: 90, y: 365 };
 const MON = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
-const VW = 358, PW = 322, PH = 62;   // холст графика: ширина, ширина поля, высота поля
+const WDAY = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
+const VW = 358, PW = 316, PH = 62;   // холст графика: ширина, ширина поля, высота поля
 const hmin = (m) => { const r = Math.round(m); return `${Math.floor(r / 60)} ч ${pad(r % 60)}`; };
 const clock = (m) => { const r = ((Math.round(m) % 1440) + 1440) % 1440; return `${pad(Math.floor(r / 60))}:${pad(r % 60)}`; };
+const r1 = (v) => Math.round(v * 10) / 10;
+const durDiff = (d) => { const a = Math.abs(d), s = d > 0 ? "+" : d < 0 ? "−" : ""; return a < 60 ? `${s}${a} мин` : `${s}${Math.floor(a / 60)} ч ${pad(a % 60)}`; };
+const numDiff = (d) => { const r = r1(d); return signed(r, Number.isInteger(r) ? 0 : 1); };
+// показатель: k — столбец; q — округление, как на экране (one — значение одного дня, а не среднее); f — текст значения;
+// d — текст разницы двух округленных значений; tick — подпись шкалы; win — отбой и подъем берутся только парой
 const MXC = [
-  { k: 0, t: "HRV ночью", u: "мс", f: (v) => num(Math.round(v)) },
-  { k: 1, t: "Пульс покоя", u: "уд/мин", f: (v) => num(Math.round(v)) },
-  { k: 2, t: "Сон", u: "", f: hmin, tick: (v) => num(v / 60, 1) + " ч" },
-  { win: true, t: "Отбой и подъем" },
-  { k: 5, t: "Шаги", u: "", f: (v) => num(Math.round(v / 100) * 100), one: (v) => num(Math.round(v)), tick: (v) => v < 950 ? num(Math.round(v / 100) * 100) : Math.round(v / 1000) + " тыс", clip: true },
-  { k: 6, t: "Стресс (Garmin)", u: "", f: (v) => num(Math.round(v)) },
-  { weight: true, k: 7, t: "Вес", u: "кг", f: (v) => num(v, 1) },
+  { k: 0, t: "HRV ночью", u: "мс", q: (v) => Math.round(v), f: (v) => num(v), d: numDiff },
+  { k: 1, t: "Пульс покоя", u: "уд/мин", q: (v, one) => one ? Math.round(v) : r1(v), f: (v, one) => num(v, one ? 0 : 1), d: numDiff, tick: (v) => num(Math.round(v)) },
+  { k: 2, t: "Сон", u: "", q: (v) => Math.round(v), f: (v) => hmin(v), d: durDiff, tick: (v) => num(v / 60, 1) + " ч" },
+  { k: 3, t: "Отбой", u: "", win: true, q: (v) => Math.round(v), f: (v) => clock(v), d: durDiff },
+  { k: 4, t: "Подъем", u: "", win: true, q: (v) => Math.round(v), f: (v) => clock(v), d: durDiff },
+  { k: 5, t: "Шаги", u: "", q: (v, one) => one ? Math.round(v) : Math.round(v / 100) * 100, f: (v) => num(v), d: numDiff, tick: (v) => v < 950 ? num(Math.round(v / 100) * 100) : num(v / 1000, v < 9950 ? 1 : 0) + " тыс", clip: true },
+  { k: 6, t: "Стресс", u: "Garmin", q: (v) => Math.round(v), f: (v) => num(v), d: numDiff },
+  { k: 7, t: "Вес", u: "кг", join: true, q: (v) => r1(v), f: (v) => num(v, 1), d: (d) => signed(r1(d), 1), tick: (v) => num(v, 1) },
 ];
 const quant = (a, p) => { const s = a.slice().sort((x, y) => x - y), k = (s.length - 1) * p, f = Math.floor(k); return s[f] + (s[Math.min(f + 1, s.length - 1)] - s[f]) * (k - f); };
-// среднее по k последним точкам, если значений среди них не меньше need
-const rollMean = (v, k, need) => v.map((_, i) => { let s = 0, n = 0; for (let j = Math.max(0, i - k + 1); j <= i; j++) if (v[j] !== null) { s += v[j]; n++; } return n >= need ? s / n : null; });
-// «обычно»: окно в win точек, которое кончилось gap точек назад; значений не меньше need
-const usual = (r, win, gap, need) => r.map((_, i) => { const w = []; for (let j = Math.max(0, i - gap - win + 1); j <= i - gap; j++) if (r[j] !== null) w.push(r[j]); return w.length >= need ? [quant(w, 0.1), quant(w, 0.9)] : null; });
-// значение дня; шаги и стресс за сегодня не берутся: день еще идет, неполное число занизило бы среднее
-const cell = (src, i, k) => { const r = src.rows[i]; return !r || r[k] === null || r[k] === undefined || ((k === 5 || k === 6) && i === src.rows.length - 1) ? null : r[k]; };
+const dayGap = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 86400000);
+const isDay = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s + "T12:00:00Z"));
+const dmy = (d) => `${d.slice(8)}.${d.slice(5, 7)}.${d.slice(0, 4)}`;
 const dm = (d) => `${Number(d.slice(8))}.${d.slice(5, 7)}`;
-const validMx = (d) => !!d && Array.isArray(d.rows) && d.rows.length > 0 && typeof d.from === "string";
-// ряды для выбранного периода: по дням или по неделям (недели отсчитываются от последнего дня назад)
-function mxSeries(src, period) {
-  const rows = src.rows, n = rows.length, col = (k) => rows.map((r, i) => cell(src, i, k));
-  if (period !== "all") {
-    const cnt = Math.min(PERIOD[period][1], n), start = n - cnt;
-    return { week: false, cnt, start, col, date: (i) => addDays(src.from, i), k: 7, need: 4, win: 90, gap: 8, wneed: 30 };
-  }
-  const off = (7 - n % 7) % 7, wn = Math.ceil(n / 7);
-  const wcol = (k) => { const s = new Array(wn).fill(0), c = new Array(wn).fill(0); rows.forEach((_, i) => { const x = cell(src, i, k); if (x !== null) { const b = Math.floor((i + off) / 7); s[b] += x; c[b]++; } }); return s.map((x, b) => c[b] ? x / c[b] : null); };
-  return { week: true, cnt: wn, start: 0, col: wcol, date: (b) => addDays(src.from, Math.min(n - 1, b * 7 + 6 - off)), k: 4, need: 2, win: 52, gap: 5, wneed: 20 };
+const yearBack = (d) => { const y = Number(d.slice(0, 4)) - 1, md = d.slice(5); return `${y}-${md === "02-29" ? "02-28" : md}`; };
+// набор годен, если в нем строка на каждый день от from до to
+const validMx = (d) => !!d && Array.isArray(d.rows) && d.rows.length > 0 && isDay(d.from) && isDay(d.to) && d.rows.length === dayGap(d.from, d.to) + 1;
+// значение показателя в день с номером i (от первого дня набора); дня или значения нет — null
+const mxGet = (src, c) => (i) => {
+  const r = src.rows[i]; if (!r) return null;
+  if (c.win && (r[3] === null || r[3] === undefined || r[4] === null || r[4] === undefined || !(r[4] > r[3]))) return null;
+  const v = r[c.k]; return v === null || v === undefined ? null : v;
+};
+// среднее по n дням, начиная с дня i0; значений не меньше need
+function mxMean(get, i0, n, need) {
+  let s = 0, c = 0;
+  for (let i = i0; i < i0 + n; i++) { const v = get(i); if (v !== null) { s += v; c++; } }
+  return c >= (need || 1) ? s / c : null;
 }
-// число «сейчас» и «обычно» — всегда по дням и по свежему короткому набору, от периода на экране не зависят
-function mxNow(src, k) {
-  const n = src.rows.length, st = Math.max(0, n - 112), v = [];
-  for (let i = st; i < n; i++) v.push(cell(src, i, k));
-  const r = rollMean(v, 7, 4), b = usual(r, 90, 8, 30);
-  for (let i = r.length - 1; i >= Math.max(0, r.length - 7); i--) if (r[i] !== null) return { cur: r[i], band: b[i], old: i < r.length - 2 ? addDays(src.from, st + i) : "" };
-  return null;
-}
-// последняя строка, где есть все названные столбцы: сначала в свежем наборе, потом в полном
-function mxLast(sets, ks) {
-  for (const src of sets) for (let i = src.rows.length - 1; i >= 0; i--) { const r = src.rows[i]; if (r && ks.every((k) => r[k] !== null && r[k] !== undefined)) return { r, d: addDays(src.from, i), y: addDays(src.from, i).slice(0, 4) !== src.to.slice(0, 4) }; }
-  return null;
+// период на экране: даты, число дней, есть ли сравнение, тот же период год назад (не заходит в сам период)
+function mxRange(src) {
+  const end = addDays(today(), -1), first = src.from > end ? end : src.from;
+  const fy = Number(first.slice(0, 4)), ey = Number(end.slice(0, 4)), yr = S.mxYear >= fy && S.mxYear <= ey ? S.mxYear : ey;
+  const fit = (d) => d < first ? first : d > end ? end : d;
+  let a = first, b = end;
+  if (PDAYS[S.period]) a = addDays(end, 1 - PDAYS[S.period]);
+  else if (S.period === "cy") { a = fit(`${yr}-01-01`); b = fit(`${yr}-12-31`); }
+  else if (S.period === "own") { b = isDay(S.mxTo) ? fit(S.mxTo) : end; a = isDay(S.mxFrom) ? fit(S.mxFrom) : addDays(b, -29); if (a > b) a = b; }
+  const n = dayGap(a, b) + 1, cmp = S.period !== "all" && n <= 366, pa = yearBack(a), pn = Math.min(dayGap(pa, yearBack(b)) + 1, dayGap(pa, a));   // год назад — по датам: 29.02 меняет число дней
+  const years = []; for (let y = fy; y <= ey; y++) years.push(y);
+  return { a, b, n, cmp, pa, pb: addDays(pa, pn - 1), pn, i0: dayGap(src.from, a), p0: dayGap(src.from, pa), endN: dayGap(src.from, end) + 1, first, end, yr, years };
 }
 let MX = null;   // что сейчас нарисовано: подписи точек и значения для касания
 function metricsHtml() {
-  const chips = Object.keys(PERIOD).map((k) => `<button class="chip" data-act="period" data-v="${k}" aria-pressed="${k === S.period}">${PERIOD[k][0]}</button>`).join("");
-  const head = `<div class="wrap"><div class="top"><h1 style="text-align:left;font-size:20px">Показатели</h1></div><div class="chips eq">${chips}</div>`;
-  const src = S.period === "all" ? S.mxAll : S.mx, fresh = validMx(S.mx) && !(validMx(S.mxAll) && S.mxAllAt > S.mxAt) ? S.mx : validMx(S.mxAll) ? S.mxAll : src;   // числа «сейчас» — из набора, полученного позже
   MX = null; S.mxDirty = false;
-  if (!validMx(src)) return `${head}<div class="empty">${S.offline ? "Нет сети. Показатели появятся, когда она вернется." : S.period === "all" && S.mxFail ? "Все дни не загрузились. Нажмите «Все» еще раз." : S.period !== "all" && S.mxErr ? "Показатели не загрузились. Нажмите на период, чтобы повторить." : "Загружаю…"}</div></div>${navHtml()}`;
-  const se = mxSeries(src, S.period), cnt = se.cnt, st = se.start, end = st + cnt;
-  const X = (i) => cnt > 1 ? (i - st) / (cnt - 1) * PW : PW / 2, fx = (v) => v.toFixed(1);
-  const dates = []; for (let i = st; i < end; i++) dates.push(se.date(i));
-  // подписи оси времени: понедельники, начала месяцев или начала лет
+  const ok = validMx(S.mx), P = ok ? mxRange(S.mx) : null, yr = P ? P.yr : S.mxYear || Number(today().slice(0, 4));
+  const chips = Object.keys(PERIOD).map((k) => `<button class="chip" data-act="period" data-v="${k}" aria-pressed="${k === S.period}"${k === "cy" ? ` aria-expanded="${S.period === "cy" && S.mxPick}"` : ""}>${k === "cy" ? `${yr} ▾` : PERIOD[k]}</button>`).join("");
+  let pick = "";
+  if (P && S.period === "cy" && S.mxPick) pick = `<div class="mxy">${P.years.map((y) => `<button class="chip" data-act="mxyear" data-v="${y}" aria-pressed="${y === P.yr}">${y}</button>`).join("")}</div>`;
+  if (P && S.period === "own") pick = `<div class="mxr"><label>с<input class="inp" type="date" id="mx-from" value="${P.a}" min="${P.first}" max="${P.end}"></label><label>по<input class="inp" type="date" id="mx-to" value="${P.b}" min="${P.first}" max="${P.end}"></label></div>`;
+  const head = `<div class="wrap"><div class="top"><h1 style="text-align:left;font-size:20px">Показатели</h1></div>${bannerHtml()}<div class="chips">${chips}</div>${pick}`;
+  if (!ok) return `${head}<div class="empty">${S.offline ? "Нет сети. Показатели появятся, когда она вернется." : S.mxErr ? "Показатели не загрузились. Нажмите на период, чтобы повторить." : "Загружаю…"}</div></div>${navHtml()}`;
+  return `${head}<div id="mx-body">${mxBody(S.mx, P)}</div></div>${navHtml()}`;
+}
+// все, что ниже выбора периода: даты, таблица сравнения, графики
+function mxBody(src, P) {
+  const one = P.n === 1, span = (a, b) => a === b ? dmy(a) : `${dmy(a)} – ${dmy(b)}`;
+  const note = P.cmp ? `Сравнение: ${P.pn > 0 ? span(P.pa, P.pb) : dmy(P.pa)} и среднее за все время (с ${dmy(P.first)})` : S.period === "all" ? "" : "Период длиннее года — без сравнения.";
+  const head = `<div class="mxp"><b>${span(P.a, P.b)}</b>${note ? `<div class="sub">${note}</div>` : ""}</div>`;
+  // таблица: значение периода, рядом год назад и все время, под ними — разница периода с этим столбцом
+  const stat = MXC.map((c) => {
+    const get = mxGet(src, c), cur = mxMean(get, P.i0, P.n), qc = cur === null ? null : c.q(cur, one);
+    return { c, get, qc, big: qc === null ? "—" : c.f(qc, one), prev: P.cmp ? mxMean(get, P.p0, P.pn) : null, all: P.cmp ? mxMean(get, 0, P.endN) : null };
+  });
+  const cmpCell = (s, v, single) => { if (v === null) return `<td class="na">—</td>`; const qv = s.c.q(v, single); return `<td>${s.c.f(qv, single)}${s.qc === null ? "" : `<small>${s.c.d(s.qc - qv)}</small>`}</td>`; };
+  const table = `<div class="mxt"><table><thead><tr><th></th><th>${S.period === "1d" ? "Вчера" : "Период"}</th>${P.cmp ? "<th>Год назад</th><th>Все время</th>" : ""}</tr></thead><tbody>${stat.map((s) =>
+    `<tr><th>${s.c.t}${s.c.u ? `<small>${s.c.u}</small>` : ""}</th><td class="cur">${s.big}</td>${P.cmp ? cmpCell(s, s.prev, one) + cmpCell(s, s.all, false) : ""}</tr>`).join("")}</tbody></table>${P.cmp ? `<div class="sub">Мелкая цифра — разница периода с этим столбцом.</div>` : ""}</div>`;
+  if (one) return `${head}${table}<div class="sub" style="padding:12px 16px 0">За один день графиков нет — только цифры.</div>`;
+  // графики: до 31 дня — по дням; до 120 — дни точками и среднее за 7 дней; дальше — по неделям, очень длинные — по 4 недели
+  const B = P.n <= 120 ? 1 : P.n <= 800 ? 7 : 28, roll = B === 1 && P.n > 31, single = B === 1 && !roll;
+  const m = Math.ceil(P.n / B), off = (B - P.n % B) % B;   // отрезки отсчитываются от последнего дня назад
+  const X = (j) => m > 1 ? j / (m - 1) * PW : PW / 2, fx = (v) => v.toFixed(1);
+  const dates = []; for (let j = 0; j < m; j++) dates.push(addDays(P.a, Math.min(P.n - 1, j * B + B - 1 - off)));
+  // подписи оси времени: дни недели, понедельники, начала месяцев или начала лет
   let ax = "";
   dates.forEach((d, j) => {
-    const mo = Number(d.slice(5, 7)), dd = Number(d.slice(8)), prev = j ? dates[j - 1] : "";
+    const mo = Number(d.slice(5, 7)), dd = Number(d.slice(8)), prev = j ? dates[j - 1] : "", x = X(j);
+    if (m <= 7) { ax += `<text x="${fx(x)}" y="${PH + 12}" text-anchor="${j === 0 ? "start" : j === m - 1 ? "end" : "middle"}">${WDAY[new Date(d + "T12:00:00Z").getUTCDay()]} ${dd}</text>`; return; }
     let lab = "";
-    if (se.week) { if (prev && prev.slice(0, 4) !== d.slice(0, 4)) lab = d.slice(0, 4); }
-    else if (cnt <= 31) { if (new Date(d + "T12:00:00Z").getUTCDay() === 1) lab = `${dd}.${pad(mo)}`; }
-    else if (dd === 1) lab = MON[mo - 1];
-    if (lab) { const x = fx(X(st + j)); ax += `<line x1="${x}" x2="${x}" y1="0" y2="${PH}" class="g"/>${X(st + j) < PW - 14 ? `<text x="${fx(X(st + j) + 3)}" y="${PH + 11}">${lab}</text>` : ""}`; }
+    if (single) { if (new Date(d + "T12:00:00Z").getUTCDay() === 1) lab = `${dd}.${pad(mo)}`; }
+    else if (prev && prev.slice(0, 7) !== d.slice(0, 7)) {
+      if (P.n <= 400) lab = MON[mo - 1];
+      else if (mo === 1) lab = d.slice(0, 4);
+      else if (P.n <= 1100 && mo % 3 === 1) lab = MON[mo - 1];
+    } else if (B === 1 && dd === 1) lab = MON[mo - 1];
+    if (lab) ax += `<line x1="${fx(x)}" x2="${fx(x)}" y1="0" y2="${PH}" class="g"/>${x < PW - 16 ? `<text x="${fx(x + 3)}" y="${PH + 12}">${lab}</text>` : ""}`;
   });
-  const dotR = cnt <= 31 ? 2.4 : cnt <= 100 ? 1.7 : 1.1;
-  const tickLine = (y, text) => `<line x1="0" x2="${PW}" y1="${fx(y)}" y2="${fx(y)}" class="g"/><text x="${PW + 4}" y="${fx(y + 3.5)}">${text}</text>`;
-  const svg = (inner) => `<svg viewBox="0 0 ${VW} ${PH + 14}" role="img">${inner}<line class="cur" y1="0" y2="${PH}" hidden/></svg>`;
-  const sect = (t, u, big, small, body) => `<section><div class="hd"><div class="nm">${t}${u ? `<small>${u}</small>` : ""}</div><div class="vl"><b>${big}</b><span>${small}</span></div></div>${body}</section>`;
+  const serie = (get, start, len, need) => {
+    const out = new Array(m).fill(null);
+    if (B === 1) { for (let j = 0; j < Math.min(m, len); j++) out[j] = roll ? mxMean(get, start + j - 6, 7, need) : get(start + j); return out; }
+    const s = new Array(m).fill(0), cn = new Array(m).fill(0);
+    for (let j = 0; j < Math.min(len, P.n); j++) { const v = get(start + j); if (v !== null) { const b = Math.floor((j + off) / B); s[b] += v; cn[b]++; } }
+    return s.map((x, b) => cn[b] ? x / cn[b] : null);
+  };
+  const tickLine = (y, text) => `<line x1="0" x2="${PW}" y1="${fx(y)}" y2="${fx(y)}" class="g"/><text x="${PW + 6}" y="${fx(y + 3.5)}">${text}</text>`;
   const none = `<div class="sub" style="padding:6px 0 10px">Нет данных за этот период.</div>`;
+  const sect = (s, body) => `<section><div class="hd"><div class="nm">${s.c.t}${s.c.u ? `<small>${s.c.u}</small>` : ""}</div><div class="vl"><b>${s.big}</b><span></span></div></div>${body}</section>`;
   const charts = [], out = [];
-  for (const c of MXC) {
-    if (c.win) {
-      const bed = se.col(3), wake = se.col(4), ok = []; for (let i = st; i < end; i++) if (bed[i] !== null && wake[i] !== null && wake[i] > bed[i]) ok.push(i);
-      const last = mxLast([fresh, src], [3, 4]);
-      const now = [last ? `${clock(last.r[3])} – ${clock(last.r[4])}` : "—", last ? `на ${dm(last.d)}${last.y ? "." + last.d.slice(0, 4) : ""}` : ""];
-      const vals = []; for (let i = st; i < end; i++) vals.push(bed[i] !== null && wake[i] !== null ? `${clock(bed[i])} – ${clock(wake[i])}` : "—");
-      charts.push({ now, vals });
-      if (!ok.length) { out.push(sect(c.t, "", now[0], now[1], none)); continue; }
-      const lo = Math.min(-240, ...ok.map((i) => bed[i])) - 20, hi = Math.max(240, ...ok.map((i) => wake[i])) + 20, Y = (z) => (z - lo) / (hi - lo) * PH;
-      const bw = Math.max(0.7, Math.min(5, PW / cnt * 0.62));
-      const bars = ok.map((i) => `<rect x="${fx(X(i) - bw / 2)}" y="${fx(Y(bed[i]))}" width="${fx(bw)}" height="${fx(Math.max(1, Y(wake[i]) - Y(bed[i])))}" rx="${fx(bw / 2)}" class="br"/>`).join("");
-      out.push(sect(c.t, "", now[0], now[1], svg([-240, 0, 240].map((z) => tickLine(Y(z), clock(z))).join("") + ax + bars)));
-      continue;
-    }
-    const v = se.col(c.k), vis = []; for (let i = st; i < end; i++) if (v[i] !== null) vis.push(v[i]);
-    const one = c.one || c.f, vals = []; for (let i = st; i < end; i++) vals.push(v[i] === null ? "—" : (se.week ? c.f : one)(v[i]));
-    if (c.weight) {
-      const last = mxLast([fresh, src], [7]), now = [last ? c.f(last.r[7]) : "—", last ? `${dm(last.d)}${last.y ? "." + last.d.slice(0, 4) : ""}, утро` : ""];
-      charts.push({ now, vals });
-      if (!vis.length) { out.push(sect(c.t, c.u, now[0], now[1], none)); continue; }
-      const lo = Math.min(...vis) - 0.3, hi = Math.max(...vis) + 0.3, Y = (z) => PH - (z - lo) / (hi - lo) * PH;
-      let path = "", dots = "";
-      for (let i = st; i < end; i++) if (v[i] !== null) { path += (path ? "L" : "M") + fx(X(i)) + " " + fx(Y(v[i])); dots += `<circle cx="${fx(X(i))}" cy="${fx(Y(v[i]))}" r="${se.week ? 1.3 : 2.2}" class="wd"/>`; }
-      out.push(sect(c.t, c.u, now[0], now[1], svg(tickLine(Y(Math.max(...vis)), c.f(Math.max(...vis))) + (Math.max(...vis) > Math.min(...vis) ? tickLine(Y(Math.min(...vis)), c.f(Math.min(...vis))) : "") + ax + `<path d="${path}" class="ln thin"/>` + dots)));
-      continue;
-    }
-    const nw = mxNow(fresh, c.k), now = [nw ? c.f(nw.cur) : "—", !nw ? "" : nw.old ? `на ${dm(nw.old)}` : nw.band ? `обычно ${c.f(nw.band[0])}–${c.f(nw.band[1])}` : ""];
-    charts.push({ now, vals });
-    if (!vis.length) { out.push(sect(c.t, c.u, now[0], now[1], none)); continue; }
-    let t0 = Math.min(...vis), t1 = Math.max(...vis);
-    if (c.clip && vis.length > 20) { t0 = quant(vis, 0.01); t1 = quant(vis, 0.99); }
+  for (const s of stat) {
+    const c = s.c, cur = serie(s.get, P.i0, P.n, c.join ? 1 : 4), prev = P.cmp ? serie(s.get, P.p0, P.pn, c.join ? 1 : 4) : null;
+    const days = []; if (roll) for (let j = 0; j < m; j++) days.push(s.get(P.i0 + j));
+    const text = (v) => v === null ? "—" : c.f(c.q(v, single), single);
+    charts.push({ now: s.big, vals: cur.map(text), prev: prev ? prev.map(text) : null });
+    const lines = cur.concat(prev || []).filter((v) => v !== null); if (s.all !== null) lines.push(s.all);
+    let dv = days.filter((v) => v !== null);
+    if (!cur.some((v) => v !== null) && !dv.length) { out.push(sect(s, none)); continue; }
+    if (c.clip && dv.length > 20) dv = [quant(dv, 0.01), quant(dv, 0.99)];
+    let t0 = Math.min(...lines, ...dv), t1 = Math.max(...lines, ...dv);
     if (t1 === t0) { t0 -= 1; t1 += 1; }
     const lo = t0 - (t1 - t0) * 0.08, hi = t1 + (t1 - t0) * 0.08, Y = (z) => PH - (Math.min(Math.max(z, lo), hi) - lo) / (hi - lo) * PH;
-    const r = rollMean(v, se.k, se.need), b = usual(r, se.win, se.gap, se.wneed);
-    // полоса «обычно» рисуется кусками: там, где ее не из чего считать, ее нет
-    let band = "", up = [], dn = [];
-    const close = () => { if (up.length > 1) band += `<polygon points="${up.concat(dn.reverse()).join(" ")}" class="bd"/>`; up = []; dn = []; };
-    for (let i = st; i < end; i++) { if (b[i]) { up.push(fx(X(i)) + "," + fx(Y(b[i][1]))); dn.push(fx(X(i)) + "," + fx(Y(b[i][0]))); } else close(); }
-    close();
-    let dots = "", path = "", pen = false, li = -1;
-    for (let i = st; i < end; i++) {
-      if (v[i] !== null) dots += `<circle cx="${fx(X(i))}" cy="${fx(Y(v[i]))}" r="${dotR}" class="dt"/>`;
-      if (r[i] !== null) { path += (pen ? "L" : "M") + fx(X(i)) + " " + fx(Y(r[i])); pen = true; li = i; } else pen = false;
-    }
-    const tk = c.tick || c.f;
-    out.push(sect(c.t, c.u, now[0], now[1], svg(tickLine(Y(t1), tk(t1)) + tickLine(Y(t0), tk(t0)) + ax + band + dots + (path ? `<path d="${path}" class="ln"/>` : "") + (li >= 0 ? `<circle cx="${fx(X(li))}" cy="${fx(Y(r[li]))}" r="4" class="en"/>` : ""))));
+    // линия рвется на пропусках (вес — нет: взвешивания редкие); точка без соседей рисуется кружком
+    const line = (v, cls, r) => {
+      let d = "", pen = false, dots = ""; const has = (j) => j >= 0 && j < m && v[j] !== null, cnt = v.filter((x) => x !== null).length;
+      for (let j = 0; j < m; j++) {
+        if (v[j] === null) { if (!c.join) pen = false; continue; }
+        d += (pen ? "L" : "M") + fx(X(j)) + " " + fx(Y(v[j])); pen = true;
+        if (r || (c.join ? cnt === 1 : !has(j - 1) && !has(j + 1))) dots += `<circle cx="${fx(X(j))}" cy="${fx(Y(v[j]))}" r="${r || 1.6}" class="${cls}d"/>`;
+      }
+      return (d ? `<path d="${d}" class="${cls}"/>` : "") + dots;
+    };
+    let pale = ""; days.forEach((v, j) => { if (v !== null) pale += `<circle cx="${fx(X(j))}" cy="${fx(Y(v))}" r="1.5" class="dt"/>`; });
+    let li = -1; for (let j = m - 1; j >= 0; j--) if (cur[j] !== null) { li = j; break; }
+    const tk = c.tick || ((v) => c.f(c.q(v)));
+    out.push(sect(s, `<svg viewBox="0 0 ${VW} ${PH + 16}" role="img" aria-label="${c.t}">${tickLine(Y(t1), tk(t1))}${tickLine(Y(t0), tk(t0))}${ax}`
+      + (s.all !== null ? `<line x1="0" x2="${PW}" y1="${fx(Y(s.all))}" y2="${fx(Y(s.all))}" class="av"/>` : "")
+      + (prev ? line(prev, "pv", single && m <= 10 ? 1.6 : 0) : "") + pale + line(cur, "ln", single ? (m <= 10 ? 2.6 : 1.9) : 0)
+      + (li >= 0 ? `<circle cx="${fx(X(li))}" cy="${fx(Y(cur[li]))}" r="4" class="en"/>` : "") + `<line class="cur" y1="0" y2="${PH}" hidden/></svg>`));
   }
-  MX = { cnt, x: (j) => cnt > 1 ? j / (cnt - 1) * PW : PW / 2, lab: dates.map((d) => se.week ? `нед. до ${dm(d)}.${d.slice(2, 4)}` : cnt > 200 ? `${dm(d)}.${d.slice(2, 4)}` : shortDate(d)), charts, on: false };
-  const lg = `<div class="lg"><span><i style="width:6px;height:6px;border-radius:3px;background:var(--series);opacity:.4"></i>${se.week ? "неделя" : "день"}</span><span><i style="width:16px;height:2px;background:var(--series)"></i>${se.week ? "среднее за 4 недели" : "среднее за 7 дней"}</span><span><i style="width:16px;height:9px;background:var(--ink);opacity:var(--band)"></i>обычно для вас</span></div>`;
-  return `${head}${lg}<div class="mx">${out.join("")}</div></div>${navHtml()}`;
+  const yy = P.a.slice(0, 4) !== P.end.slice(0, 4) || P.n > 200, dl = (d) => yy ? `${dm(d)}.${d.slice(2, 4)}` : shortDate(d);
+  MX = { cnt: m, x: X, lab: dates.map((d) => B === 28 ? `4 нед. до ${dl(d)}` : B === 7 ? `нед. до ${dl(d)}` : roll ? `7 дн. до ${dl(d)}` : dl(d)), charts, on: false };
+  const sw = (css) => `<i style="width:16px;${css}"></i>`;
+  const lg = `<div class="lg">${roll ? `<span><i style="width:6px;height:6px;border-radius:3px;background:var(--series);opacity:.4"></i>день</span>` : ""}<span>${sw("height:2px;background:var(--series)")}период${roll ? ", среднее за 7 дней" : B === 7 ? ", по неделям" : B === 28 ? ", по 4 недели" : ""}</span>`
+    + (P.cmp ? `<span>${sw("height:2px;background:var(--prev)")}год назад</span><span>${sw("height:0;border-top:1.5px dashed var(--muted)")}среднее за все время</span>` : "") + `</div>`;
+  return `${head}${table}${lg}<div class="mx">${out.join("")}</div>`;
 }
-// касание графика: линия на всех графиках сразу, вместо числа «сейчас» — значение выбранной точки и ее дата
+// свой период: поля дат меняют только то, что ниже них, — сами поля не перерисовываются, чтобы не закрыть выбор даты
+function mxOwn(el) {
+  if (!validMx(S.mx)) return;
+  const P0 = mxRange(S.mx), from = $("#mx-from"), to = $("#mx-to");
+  if (!from || !to) return;
+  if (!isDay(el.value) || el.value < P0.first || el.value > P0.end) return;   // дата набирается с клавиатуры по цифре — поле не трогаем
+  let a = isDay(from.value) ? from.value : P0.a, b = isDay(to.value) ? to.value : P0.b;
+  if (a > b) { if (el === from) b = a; else a = b; }
+  S.mxFrom = a; S.mxTo = b; ls.set("mxFrom", a); ls.set("mxTo", b);
+  const P = mxRange(S.mx);
+  if (from.value !== P.a) from.value = P.a;
+  if (to.value !== P.b) to.value = P.b;
+  const body = $("#mx-body"); if (body) body.innerHTML = mxBody(S.mx, P);
+}
+document.addEventListener("change", (ev) => { if (ev.target.id === "mx-from" || ev.target.id === "mx-to") mxOwn(ev.target); });
+// касание графика: линия на всех графиках сразу, вместо числа периода — значение выбранной точки, ее дата и год назад
 function mxShow(svg, clientX) {
-  if (!MX) return;
+  if (!MX || !svg.isConnected) return;
   const r = svg.getBoundingClientRect(), j = Math.max(0, Math.min(MX.cnt - 1, Math.round((clientX - r.left) / (r.width * PW / VW) * (MX.cnt - 1))));
   const secs = document.querySelectorAll(".mx section");
   MX.on = true;
   MX.charts.forEach((c, n) => {
     const s = secs[n]; if (!s) return;
-    $(".vl b", s).textContent = c.vals[j]; $(".vl span", s).textContent = MX.lab[j];
+    $(".vl b", s).textContent = c.vals[j]; $(".vl span", s).textContent = MX.lab[j] + (c.prev ? ` · год назад ${c.prev[j]}` : "");
     const l = $(".cur", s); if (l) { l.setAttribute("x1", MX.x(j).toFixed(1)); l.setAttribute("x2", MX.x(j).toFixed(1)); l.removeAttribute("hidden"); }
   });
 }
-function mxClear() {
+function mxClear(later) {   // later — снято нажатием: перерисовка чуть позже, чтобы не выбить кнопку из-под пальца
   if (!MX || !MX.on) return;
   MX.on = false;
   const secs = document.querySelectorAll(".mx section");
-  MX.charts.forEach((c, n) => { const s = secs[n]; if (!s) return; $(".vl b", s).textContent = c.now[0]; $(".vl span", s).textContent = c.now[1]; const l = $(".cur", s); if (l) l.setAttribute("hidden", ""); });
-  if (S.mxDirty) refresh();   // пока точка была выбрана, пришли свежие данные
+  MX.charts.forEach((c, n) => { const s = secs[n]; if (!s) return; $(".vl b", s).textContent = c.now; $(".vl span", s).textContent = ""; const l = $(".cur", s); if (l) l.setAttribute("hidden", ""); });
+  if (!S.mxDirty) return;   // пока точка была выбрана, пришли свежие данные
+  if (later) setTimeout(() => { if (S.mxDirty && S.view === "metrics") refresh(); }, 400); else refresh();
 }
 // палец: короткое касание или движение вбок выбирает точку; движение вниз-вверх листает страницу и выбор снимает
 let mxTouch = null;
 const mxSvg = (ev) => ev.target && ev.target.closest ? ev.target.closest(".mx svg") : null;
 document.addEventListener("pointerdown", (ev) => {
   const svg = mxSvg(ev);
-  if (!svg) { mxTouch = null; return mxClear(); }
+  if (!svg) { mxTouch = null; return mxClear(true); }
   if (ev.pointerType === "mouse") return;
   mxTouch = { x: ev.clientX, svg, on: false };
 });
@@ -820,22 +879,26 @@ document.addEventListener("pointermove", (ev) => {
 });
 document.addEventListener("pointerup", (ev) => { if (ev.pointerType !== "mouse" && mxTouch) { if (!mxTouch.on && document.contains(mxTouch.svg)) mxShow(mxTouch.svg, ev.clientX); mxTouch = null; } });
 document.addEventListener("pointercancel", () => { mxTouch = null; mxClear(); });
-// открытие вкладки и выбор периода: короткий набор — заново; все дни — если выбран период «Все» и набор старше 10 минут
-// (пока грузится, на экране прежний)
-function openMetrics() {
-  loadMetrics();
-  if (S.period === "all" && !(validMx(S.mxAll) && Date.now() - S.mxAllAt < 600000)) { S.mxFail = false; loadMetrics(true); }
-}
-async function loadMetrics(all) {
+// открытие вкладки: набор берется заново, если его нет или он старше 10 минут (пока грузится, на экране прежний);
+// жест «потянуть вниз» и сбор Garmin берут его заново всегда
+function openMetrics() { if (!validMx(S.mx) || Date.now() - S.mxAt > 600000) loadMetrics(); }
+let mxLoad = null, mxRedo = false;   // идущий запрос: второй такой же не нужен; mxRedo — его ответ устарел, спросить еще раз
+function loadMetrics(fresh) {   // fresh — нужен ответ, начатый не раньше этого вызова (после сбора Garmin)
+  if (mxLoad) { if (fresh) mxRedo = true; return mxLoad; }
   const tok = S.token;
-  try {
-    const r = await api("metrics", all ? { all: true } : {});
-    if (S.token !== tok) return;   // за время запроса вышли из приложения — чужой ответ не храним
-    if (!validMx(r)) throw new ApiError("Сервер не ответил. Попробуйте еще раз.", 500);
-    if (all) { S.mxAll = r; S.mxAllAt = Date.now(); S.mxFail = false; } else { S.mx = r; S.mxAt = Date.now(); S.mxErr = false; ls.set("mx", r); }
-  } catch (e) { if (S.token !== tok) return; if (all) S.mxFail = true; else S.mxErr = true; if (e.status && e.status !== 401) toast(e.message); }
-  if (S.view !== "metrics") return;
-  if (MX && MX.on) S.mxDirty = true; else refresh();
+  mxLoad = (async () => {
+    try {
+      let r;
+      do { mxRedo = false; r = await api("metrics", { all: true }); } while (mxRedo && S.token === tok);
+      if (S.token !== tok) return;   // за время запроса вышли из приложения — чужой ответ не храним
+      if (!validMx(r)) throw new ApiError("Сервер не ответил. Попробуйте еще раз.", 500);
+      S.mx = r; S.mxAt = Date.now(); S.mxErr = false; ls.set("mxa", r);
+    } catch (e) { if (S.token !== tok) return; S.mxErr = true; if (e.status && e.status !== 401) toast(e.message); }
+    finally { mxLoad = null; }
+    if (S.view !== "metrics") return;
+    if (MX && MX.on) S.mxDirty = true; else refresh();
+  })();
+  return mxLoad;
 }
 function plural(n, one, few, many) { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; }
 
@@ -1217,7 +1280,11 @@ document.addEventListener("click", async (ev) => {
     render(); window.scrollTo(0, 0); loadDay(S.date); return;
   }
   if (act === "tab") { S.view = v; render(); window.scrollTo(0, 0); if (v === "links") loadLinks(); else if (v === "events") loadEvents(); else if (v === "metrics") openMetrics(); else loadDay(S.date); return; }
-  if (act === "period") { if (!PERIOD[v]) return; S.period = v; ls.set("period", v); S.mxErr = false; S.mxFail = false; render(); if (v === "all" || !validMx(S.mx)) openMetrics(); return; }
+  if (act === "period") {   // год: первое нажатие выбирает его и открывает список годов, второе — закрывает список
+    if (!Object.prototype.hasOwnProperty.call(PERIOD, v)) return;
+    S.mxPick = v === "cy" && !(S.period === "cy" && S.mxPick); S.period = v; ls.set("period", v); S.mxErr = false; render(); if (!validMx(S.mx)) openMetrics(); return;
+  }
+  if (act === "mxyear") { S.mxYear = Number(v) || 0; ls.set("mxYear", S.mxYear); S.mxPick = false; render(); return; }
   if (act === "ev-kind") { if (!EV_KINDS.includes(v) || v === S.evKind) return; S.evKind = v; S.evErr = false; if (v === "all") S.ev = ls.get("ev", null); render(); window.scrollTo(0, 0); loadEvents(); return; }
   if (act === "ev-more") { if (!S.evBusy) loadEvents(true); return; }
   if (act === "add-event") return openAdd(S.evKind !== "all" && S.evKind !== "workout" ? S.evKind : "event");   // с вкладки «События»: вид — как у открытого фильтра
@@ -1317,7 +1384,7 @@ async function ptrRefresh() {
   try {
     await syncNow(true);
     lastLoad = Date.now();
-    if (S.token && S.view === "metrics") await Promise.all(S.period === "all" ? [loadMetrics(), loadMetrics(true)] : [loadMetrics()]);
+    if (S.token && S.view === "metrics") await loadMetrics(true);
     else if (S.token && S.view === "links") await loadLinks();
     else if (S.token && S.view === "events") await loadEvents();
     else if (S.token && S.view === "meals") await loadInit();   // состав продуктов мог измениться из чата
