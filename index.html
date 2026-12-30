@@ -511,24 +511,27 @@ function navHtml() {
 // состава в итог не входит, и об этом сказано прямо: неполный итог не выдается за полный
 const numOr = (x) => x === null || x === undefined || x === "" || !Number.isFinite(Number(x)) ? null : Number(x);
 function itemNut(i, byId) {
-  if (numOr(i.kcal) !== null) return { kcal: numOr(i.kcal), p: numOr(i.protein_g), f: numOr(i.fat_g), c: numOr(i.carbs_g) };
+  if (numOr(i.kcal) !== null) return { kcal: numOr(i.kcal), p: numOr(i.protein_g), f: numOr(i.fat_g), c: numOr(i.carbs_g), fb: numOr(i.fiber_g) };
   const pr = byId.get(Number(i.product_id)), g = numOr(i.grams);
   if (!pr || numOr(pr.kcal_100) === null || !(g > 0)) return null;
   const k = g / 100, part = (x) => numOr(x) === null ? null : numOr(x) * k;
-  return { kcal: k * numOr(pr.kcal_100), p: part(pr.protein_100), f: part(pr.fat_100), c: part(pr.carbs_100) };
+  return { kcal: k * numOr(pr.kcal_100), p: part(pr.protein_100), f: part(pr.fat_100), c: part(pr.carbs_100), fb: part(pr.fiber_100) };
 }
 // Состав приема: итог, записанный с самим приемом (его пишет приложение, когда состав известен у всех позиций, и чат —
 // в том числе без позиций), иначе сумма позиций с составом. full — в итог вошло все, что в приеме съедено.
+// Клетчатка приема с записанным итогом. Функция складывает итог, считая неизвестную клетчатку продукта нулем, поэтому
+// итогу верим, только когда она известна у каждой позиции с составом; иначе клетчатка неизвестна (прочерк, не ноль)
+const fiberOf = (d) => (Array.isArray(d.items) ? d.items : []).some((i) => numOr(i.kcal) !== null && numOr(i.fiber_g) === null) ? null : numOr(d.fiber_g);
 function mealNut(e, byId) {
   const d = e.data || {}, items = Array.isArray(d.items) ? d.items : [];
   const parts = items.map((i) => itemNut(i, byId)), known = parts.filter(Boolean);
-  if (numOr(d.kcal) !== null) return { items, parts, kcal: numOr(d.kcal), p: numOr(d.protein_g), f: numOr(d.fat_g), c: numOr(d.carbs_g), full: true };
+  if (numOr(d.kcal) !== null) return { items, parts, kcal: numOr(d.kcal), p: numOr(d.protein_g), f: numOr(d.fat_g), c: numOr(d.carbs_g), fb: fiberOf(d), full: true };
   const sum = (k) => known.some((n) => n[k] === null) ? null : known.reduce((a, n) => a + n[k], 0);
-  return { items, parts, kcal: known.length ? sum("kcal") : null, p: sum("p"), f: sum("f"), c: sum("c"), full: items.length > 0 && known.length === items.length };
+  return { items, parts, kcal: known.length ? sum("kcal") : null, p: sum("p"), f: sum("f"), c: sum("c"), fb: sum("fb"), full: items.length > 0 && known.length === items.length };
 }
 function mealsHtml() {
   const day = S.days[S.date], list = entriesOf(S.date).filter((e) => e.kind === "meal");
-  const byId = new Map(products().map((p) => [Number(p.id), p])), tot = { kcal: 0, p: 0, f: 0, c: 0, n: 0, miss: false, part: false };
+  const byId = new Map(products().map((p) => [Number(p.id), p])), tot = { kcal: 0, p: 0, f: 0, c: 0, fb: 0, n: 0, miss: false, part: false, nofb: false };
   const rows = list.map((e) => {
     const m = mealNut(e, byId);
     if (!m.full) tot.miss = true;
@@ -536,6 +539,9 @@ function mealsHtml() {
       tot.kcal += m.kcal; tot.n++;
       // белок, жир и углеводы показываем, только когда они известны у всего посчитанного
       if (m.p === null || m.f === null || m.c === null) tot.part = true; else { tot.p += m.p; tot.f += m.f; tot.c += m.c; }
+      // клетчатка (его слово 30.12.2026 «Считай еще клетчатку») — отдельно: ее нет у части старых записей и своих
+      // продуктов, и это не должно прятать белок, жир и углеводы; неизвестная клетчатка — прочерк, а не ноль
+      if (m.fb === null) tot.nofb = true; else tot.fb += m.fb;
     }
     const lines = m.items.map((i, k) => `<div class="mi"><span>${esc(i.title)}${numOr(i.grams) > 0 ? ` — ${num(i.grams)} г` : ""}</span><span class="n">${m.parts[k] ? num(m.parts[k].kcal) : "—"}</span></div>`).join("");
     const none = !m.items.length ? `<div class="d">${(e.photos || []).length ? "Только фото, состав не записан" : "Состав не записан"}</div>` : "";
@@ -556,7 +562,7 @@ function mealsHtml() {
   // итог — только по загруженному дню: по одной очереди без сети он выглядел бы как весь день
   const sum = !list.length || !day ? "" : `<div class="grid one"><div class="card"><div class="lab">Съедено за день</div>
 <div class="val">${tot.n ? num(tot.kcal) : "—"}${tot.n ? " <small>ккал</small>" : ""}</div>
-<div class="lab">${!tot.n ? "состав продуктов не задан" : tot.part ? "белок, жир и углеводы заданы не у всех продуктов" : `белок ${num(tot.p)} г · жир ${num(tot.f)} г · углеводы ${num(tot.c)} г`}</div></div></div>
+<div class="lab">${!tot.n ? "состав продуктов не задан" : tot.part ? "белок, жир и углеводы заданы не у всех продуктов" : `белок ${num(tot.p)} г · жир ${num(tot.f)} г · углеводы ${num(tot.c)} г · клетчатка ${tot.nofb ? "—" : num(tot.fb) + " г"}`}</div></div></div>
 ${tot.miss ? `<div class="sub mnote">${tot.n ? "Итог неполный: еда без состава в него не вошла — она отмечена прочерком." : "Калории появятся, когда у продуктов будет состав."}</div>` : ""}${bal}`;
   return `<div class="wrap">
 ${dateTopHtml()}${sum}
@@ -1095,12 +1101,13 @@ function openFood(edit, direct) {
 }
 const products = () => ((S.init && S.init.products) || []);
 function foodTotals(f) {
-  const t = { kcal: 0, p: 0, f: 0, c: 0, known: true, any: false };
+  const t = { kcal: 0, p: 0, f: 0, c: 0, fb: 0, nofb: false, known: true, any: false };
   for (const pr of products()) {
     const g = f.grams[pr.id] || 0; if (!g) continue;
     t.any = true;
     if (pr.kcal_100 === null || pr.kcal_100 === undefined) { t.known = false; continue; }
     t.kcal += g / 100 * pr.kcal_100; t.p += g / 100 * (pr.protein_100 || 0); t.f += g / 100 * (pr.fat_100 || 0); t.c += g / 100 * (pr.carbs_100 || 0);
+    if (numOr(pr.fiber_100) === null) t.nofb = true; else t.fb += g / 100 * numOr(pr.fiber_100);
   }
   return t;
 }
@@ -1116,7 +1123,7 @@ function foodHtml() {
 <button class="step" data-act="inc" data-id="${p.id}" aria-label="Больше: ${esc(p.title)}">${ICON.more}</button></div>`;
   }).join("");
   const t = foodTotals(f);
-  const total = !t.any ? `<div class="sub">Выберите продукты и вес — или сохраните только фото и заметку.</div>` : t.known ? `<div class="k">${num(t.kcal)} ккал</div><div class="sub">белок ${num(t.p)} г · жир ${num(t.f)} г · углеводы ${num(t.c)} г</div>`
+  const total = !t.any ? `<div class="sub">Выберите продукты и вес — или сохраните только фото и заметку.</div>` : t.known ? `<div class="k">${num(t.kcal)} ккал</div><div class="sub">белок ${num(t.p)} г · жир ${num(t.f)} г · углеводы ${num(t.c)} г · клетчатка ${t.nofb ? "—" : num(t.fb) + " г"}</div>`
     : `<div class="sub">Калории не считаю: состав задан не у всех выбранных продуктов.</div>`;
   const ph = [...f.kept.map((p, i) => `<div class="ph"><div class="sub" style="padding:26px 4px;text-align:center;font-size:11px">фото ${i + 1}</div><button class="x" data-act="unkeep" data-i="${i}" aria-label="Убрать фото">×</button></div>`),
     ...f.photos.map((p, i) => `<div class="ph"><img src="${p.url}" alt="Фото ${i + 1}"><button class="x" data-act="unphoto" data-i="${i}" aria-label="Убрать фото">×</button></div>`)].join("");
@@ -1202,16 +1209,17 @@ ${inp("p-default", "Вес в обычном приеме, г", f.default_g, "0 
 <div class="note" style="padding-top:4px">Необязательно. Без состава продукт записывается, но калории приема не считаются.</div>
 ${inp("p-kcal", "Калории, ккал", f.kcal_100, "", "decimal")}${inp("p-protein", "Белок, г", f.protein_100, "", "decimal")}
 ${inp("p-fat", "Жир, г", f.fat_100, "", "decimal")}${inp("p-carbs", "Углеводы, г", f.carbs_100, "", "decimal")}
+${inp("p-fiber", "Клетчатка, г", f.fiber_100, "", "decimal")}
 ${f.err ? `<div class="err" role="alert">${esc(f.err)}</div>` : ""}
 <button class="btn" data-act="save-product" ${f.busy ? "disabled" : ""}>Сохранить продукт</button></div></div>`;
 }
 async function saveProduct() {
   const f = S.sheet.f, v = (id) => $("#" + id).value.trim();
-  Object.assign(f, { title: v("p-title"), step_g: v("p-step"), default_g: v("p-default"), kcal_100: v("p-kcal"), protein_100: v("p-protein"), fat_100: v("p-fat"), carbs_100: v("p-carbs") });
+  Object.assign(f, { title: v("p-title"), step_g: v("p-step"), default_g: v("p-default"), kcal_100: v("p-kcal"), protein_100: v("p-protein"), fat_100: v("p-fat"), carbs_100: v("p-carbs"), fiber_100: v("p-fiber") });
   if (!f.title) { f.err = "Нужно название."; return render(); }
   f.busy = true; f.err = ""; render();
   try {
-    const r = await api("product_save", { product: { title: f.title, step_g: f.step_g || 50, default_g: f.default_g || 0, kcal_100: f.kcal_100, protein_100: f.protein_100, fat_100: f.fat_100, carbs_100: f.carbs_100 } });
+    const r = await api("product_save", { product: { title: f.title, step_g: f.step_g || 50, default_g: f.default_g || 0, kcal_100: f.kcal_100, protein_100: f.protein_100, fat_100: f.fat_100, carbs_100: f.carbs_100, fiber_100: f.fiber_100 } });
     S.init.products = [...products().filter((p) => p.id !== r.product.id), r.product]; ls.set("init", S.init);
     S.sheet = f.parent; render();
   } catch (e) { f.busy = false; f.err = e.status === 0 ? "Нет сети: продукт добавляется только при связи." : e.message; render(); }
@@ -1224,7 +1232,7 @@ function entryHtml() {
   const d = e.data || {}, lines = [];
   if (e.kind === "meal") {
     for (const i of d.items || []) lines.push(`${i.title} — ${num(i.grams)} г${i.kcal !== null && i.kcal !== undefined ? `, ${num(i.kcal)} ккал` : ""}`);
-    if (d.kcal !== undefined && d.kcal !== null) lines.push(`Итого: ${num(d.kcal)} ккал${d.protein_g !== undefined ? ` · белок ${num(d.protein_g)} г · жир ${num(d.fat_g)} г · углеводы ${num(d.carbs_g)} г` : ""}`);
+    if (d.kcal !== undefined && d.kcal !== null) lines.push(`Итого: ${num(d.kcal)} ккал${d.protein_g !== undefined ? ` · белок ${num(d.protein_g)} г · жир ${num(d.fat_g)} г · углеводы ${num(d.carbs_g)} г${fiberOf(d) !== null ? ` · клетчатка ${num(d.fiber_g)} г` : ""}` : ""}`);
   } else if (e.kind === "workout") {
     if (d.duration_min) lines.push(`Длительность: ${dur(d.duration_min)}`);
     if (d.distance_km) lines.push(`Расстояние: ${num(d.distance_km, 1)} км`);
@@ -1362,7 +1370,7 @@ document.addEventListener("click", async (ev) => {
     }
     else if (act === "unphoto") { URL.revokeObjectURL(f.photos[Number(el.dataset.i)].url); f.photos.splice(Number(el.dataset.i), 1); }
     else if (act === "unkeep") f.kept.splice(Number(el.dataset.i), 1);
-    else if (act === "product") { S.sheet = { type: "product", f: { parent: S.sheet, title: "", step_g: "50", default_g: "", kcal_100: "", protein_100: "", fat_100: "", carbs_100: "", err: "", busy: false } }; return render(); }
+    else if (act === "product") { S.sheet = { type: "product", f: { parent: S.sheet, title: "", step_g: "50", default_g: "", kcal_100: "", protein_100: "", fat_100: "", carbs_100: "", fiber_100: "", err: "", busy: false } }; return render(); }
     else if (act === "save-food") return saveFood();
     f.err = ""; return render();
   }
